@@ -750,8 +750,9 @@
       outline: none;
     }
 
-    /* Top-left Orientation Legend */
+    /* Top-left Orientation Legend (hidden) */
     .viewport-legend {
+      display: none !important;
       position: absolute;
       top: 10px;
       left: 10px;
@@ -2061,8 +2062,9 @@
 
             var signClass = 'neutral';
             if (fMag > SINGULAR_EPS) {
-              if (fDotN > NEUTRAL_RATIO * fMag) signClass = 'pos';
-              else if (fDotN < -NEUTRAL_RATIO * fMag) signClass = 'neg';
+              var riemannNeutEps = 1e-4 * fMag;
+              if (fDotN > riemannNeutEps) signClass = 'pos';
+              else if (fDotN < -riemannNeutEps) signClass = 'neg';
             }
 
             var intensity = Math.min(1, Math.abs(fDotN) / Math.max(regime.maxFieldMag, 1e-6));
@@ -2995,7 +2997,7 @@
         var edgePosArr = [];
         var cPos = new THREE.Color(pal.pos);
         var cNeg = new THREE.Color(pal.neg);
-        var cNeut = new THREE.Color(isDark ? 0x8b7e66 : 0x948973);
+        var cNeut = new THREE.Color(pal.neutral);
         var cBaseDark = new THREE.Color(isDark ? 0x1e293b : 0xe2e8f0);
         var tmpCol = new THREE.Color();
 
