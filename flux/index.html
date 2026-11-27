@@ -1270,8 +1270,17 @@
             </button>
             <div class="panel-section-body">
               <div class="param-action-row">
-                <button type="button" id="alignAlongFBtn" class="btn btn-primary">Align View Along <span class="math-vec">F</span></button>
-                <button type="button" id="flipOrientationBtn" class="btn">Flip Orientation (+<span class="math-vec">n</span>)</button>
+                <button type="button" id="projectSweepBtn" class="btn" aria-pressed="false">Project <span class="math-op">Δ</span><span class="math">S</span> Along <span class="math-vec">F</span></button>
+                <button type="button" id="flipOrientationBtn" class="btn">Flip Orientation</button>
+              </div>
+
+              <div class="control-group" id="groupTiltAlpha">
+                <div class="control-header">
+                  <label class="control-label" for="sliderTiltAlpha">Plane Tilt <span class="math">α</span></label>
+                  <span id="valTiltAlpha" class="control-value mono">35°</span>
+                </div>
+                <input id="sliderTiltAlpha" type="range" min="0" max="180" step="1" value="35" />
+                <span id="tiltDisabledNote" class="control-note" style="display:none;">Active on Tilted Plane</span>
               </div>
 
               <div class="control-group" id="groupProbeU">
@@ -1291,15 +1300,6 @@
                   <span id="valProbeV" class="control-value mono">0.00</span>
                 </div>
                 <input id="sliderProbeV" type="range" min="-1" max="1" step="0.01" value="0" />
-              </div>
-
-              <div class="control-group" id="groupTiltAlpha">
-                <div class="control-header">
-                  <label class="control-label" for="sliderTiltAlpha">Plane Tilt <span class="math">α</span></label>
-                  <span id="valTiltAlpha" class="control-value mono">35°</span>
-                </div>
-                <input id="sliderTiltAlpha" type="range" min="0" max="180" step="1" value="35" />
-                <span id="tiltDisabledNote" class="control-note" style="display:none;">Active on Tilted Plane</span>
               </div>
 
               <div class="control-group" id="groupGridN">
@@ -1496,11 +1496,11 @@
             <div class="dock-content">
               <div class="dock-group">
                 <button type="button" class="btn" data-cam-preset="iso">Iso</button>
-                <button type="button" class="btn" data-cam-preset="alignF">Align Along <span class="math-vec">F</span></button>
                 <button type="button" class="btn" data-cam-preset="top">Top +<span class="math">z</span></button>
                 <button type="button" class="btn" data-cam-preset="side">Side +<span class="math">y</span></button>
               </div>
               <div class="dock-divider"></div>
+              <button type="button" id="dockProjectSweepBtn" class="btn" aria-pressed="false">Project <span class="math-op">Δ</span><span class="math">S</span></button>
               <button type="button" id="dockFlowToggleBtn" class="btn btn-active">Flow: On</button>
               <div class="dock-divider"></div>
               <label class="dock-slider-wrap">
@@ -1550,6 +1550,7 @@
         surfaceOpacity: 0.44,
         flowAnimPlaying: true,
         showLabels: true,
+        projectionSweepActive: false,
         autoPlayMode: null, // null | 'probeGlide' | 'gridRefine'
         riemannDelayRemaining: 0,
         overrides: {
@@ -1729,18 +1730,18 @@
           patchDvDiv: 6.0,
           periodicV: false,
           maxFieldMag: 1.5,
-          camTarget: { x: 0, y: 0, z: 0.65 },
-          camIso: { x: 3.35, y: -3.55, z: 2.65 },
+          camTarget: { x: 0, y: 0, z: 0.75 },
+          camIso: { x: 3.70, y: -3.90, z: 2.95 },
           surface: function (u, v) {
             return {
               x: u,
               y: v,
-              z: 1.4 - 0.5 * (u * u + v * v)
+              z: 1.8 - 1.0 * (u * u + v * v)
             };
           },
           analyticUnitNormal: function (u, v) {
-            var inv = 1 / Math.sqrt(1 + u * u + v * v);
-            return { x: u * inv, y: v * inv, z: inv };
+            var inv = 1 / Math.sqrt(1 + 4 * (u * u + v * v));
+            return { x: 2 * u * inv, y: 2 * v * inv, z: inv };
           },
           field: function () {
             return { x: 0, y: 0, z: 1.5 };
@@ -1951,7 +1952,7 @@
         var thetaDeg = (thetaRad * 180) / Math.PI;
 
         /* Fixed-area orthonormal tangent square ΔS = side² so tilting on curved surfaces
-           visibly foreshortens the projected shadow ΔS |cos θ| instead of cancelling with the Jacobian */
+           visibly narrows the projected shadow ΔS |cos θ| instead of cancelling with the Jacobian */
         var side = 0.40;
         var t1, t2;
         if (diff.isSingular || vLen(diff.ru) < SINGULAR_EPS) {
@@ -2169,12 +2170,13 @@
             wireframeGrid: true
           },
           autoPlayMode: null,
-          prose: 'Surface area alone does not tell us how much flow crosses a patch. Looking straight along the <span class="c-field">blue flow direction</span>, the tilted <span class="c-patch">amber patch <span class="math-op">Δ</span><span class="math">S</span></span> appears foreshortened, presenting only its smaller <span class="c-pos">green perpendicular cross-section</span> of area <span class="math-op">Δ</span><span class="math">S</span> cos <span class="math">θ</span> on the <span class="c-proj">indigo reference plane</span>.',
-          visualCheck: '<strong>Visual check:</strong> Click <em>Align View Along F</em> to look down the stream and watch the <span class="c-patch">amber patch</span> line up directly with its smaller <span class="c-pos">green shadow</span> on the <span class="c-proj">indigo plane</span>.'
+          projectionSweepDefault: true,
+          prose: 'Surface area alone does not tell us how much flow crosses a patch. Looking straight along the <span class="c-field">blue flow direction</span>, the tilted <span class="c-patch">amber patch <span class="math-op">Δ</span><span class="math">S</span></span> appears narrowed, presenting only its smaller <span class="c-pos">green perpendicular cross-section</span> of area <span class="math-op">Δ</span><span class="math">S</span> cos <span class="math">θ</span> on the <span class="c-proj">indigo reference plane</span>.',
+          visualCheck: '<strong>Visual check:</strong> Watch the second <span class="c-patch">amber copy of <span class="math-op">Δ</span><span class="math">S</span></span> glide along the <span class="c-field">blue flow <span class="math-vec">F</span></span> and get absorbed into the smaller <span class="c-pos">green perpendicular cross-section</span> on the <span class="c-proj">indigo plane</span>.'
         },
         {
           id: 3,
-          title: 'From Foreshortened Area to Dot Product',
+          title: 'From Narrowed Area to Dot Product',
           regimeId: 'plane-uniform',
           defaults: { probeU: 0, probeV: 0, tiltAlphaDeg: 35, gridN: 10, orientationSign: 1, cameraPreset: 'iso' },
           overlays: {
@@ -2188,6 +2190,7 @@
             wireframeGrid: true
           },
           autoPlayMode: null,
+          projectionSweepDefault: true,
           prose: 'Introduce the <span class="c-normal">red unit normal <span class="math-vec">n</span></span> to encode the patch’s tilt through the <span class="c-patch">amber angle <span class="math">θ</span></span> between <span class="math-vec">F</span> and <span class="math-vec">n</span>. Regrouping speed |<span class="math-vec">F</span>| times the <span class="c-pos">green projected area</span> <span class="math-op">Δ</span><span class="math">S</span> cos <span class="math">θ</span> yields (|<span class="math-vec">F</span>| cos <span class="math">θ</span>) <span class="math-op">Δ</span><span class="math">S</span> = (<span class="math-vec">F</span> · <span class="math-vec">n</span>) <span class="math-op">Δ</span><span class="math">S</span>, capturing the exact normal flux crossing the patch.',
           visualCheck: '<strong>Visual check:</strong> Drag the Plane Tilt <span class="math">α</span> slider and watch the <span class="c-patch">amber angle <span class="math">θ</span></span> between <span class="c-field"><span class="math-vec">F</span></span> and <span class="c-normal"><span class="math-vec">n</span></span> widen as the <span class="c-pos">green projected shadow</span> shrinks.'
         },
@@ -2207,6 +2210,7 @@
             wireframeGrid: true
           },
           autoPlayMode: null,
+          projectionSweepDefault: true,
           prose: 'Strong flow does not guarantee nonzero flux. Tilting the plane to 90° makes the <span class="c-field">blue field</span> graze strictly parallel to the surface, collapsing its perpendicular cross-section to a razor-thin line of zero width. Because <span class="math">θ</span> = 90° between <span class="math-vec">F</span> and <span class="c-normal"><span class="math-vec">n</span></span>, we get <span class="math-vec">F</span> · <span class="math-vec">n</span> = 0 everywhere.',
           visualCheck: '<strong>Visual check:</strong> Confirm the <span class="c-patch">amber right-angle marker</span> (<span class="math">θ</span> = 90°) between <span class="c-field"><span class="math-vec">F</span></span> and <span class="c-normal"><span class="math-vec">n</span></span> and see the collapsed shadow on the <span class="c-proj">indigo plane</span> shrink to zero area.'
         },
@@ -2226,7 +2230,7 @@
             wireframeGrid: true
           },
           autoPlayMode: null,
-          prose: 'Flux is a signed quantity that depends on choosing a positive side of the surface. Flipping the <span class="c-normal">red normal</span> from <span class="math-vec">n</span> to −<span class="math-vec">n</span> leaves the physical plane and upward <span class="c-field">blue flow</span> untouched, yet makes <span class="math">θ</span> obtuse so cos <span class="math">θ</span> turns negative and the projected cross-section switches from green to <span class="c-neg">red</span>.',
+          prose: 'Flux is a signed quantity that depends on choosing a positive side of the surface. Flipping the orientation of the <span class="c-normal">red normal</span> leaves the physical plane and upward <span class="c-field">blue flow</span> untouched, yet makes <span class="math">θ</span> obtuse so cos <span class="math">θ</span> turns negative and the projected cross-section switches from green to <span class="c-neg">red</span>.',
           visualCheck: '<strong>Visual check:</strong> Toggle <em>Flip Orientation</em> back and forth and watch the sign of <span class="math-vec">F</span> · <span class="math-vec">n</span> and the <span class="c-neg">red</span>/<span class="c-pos">green</span> shadow color invert while the <span class="c-field">blue flow</span> never moves.'
         },
         {
@@ -2351,6 +2355,10 @@
       var projPlaneCross = null;
       var projShadowMesh = null;
       var projShadowBorder = null;
+      var projSweepMesh = null;
+      var projSweepBorder = null;
+      var projSweepPosArr = new Float32Array(18);
+      var projSweepBorderArr = new Float32Array(12);
       var projRaysLines = null;
       var angleArcLine = null;
       var angleSectorMesh = null;
@@ -2388,15 +2396,23 @@
       var lastCamTarget = null;
       var _pHeadCol = null;
       var _pTailCol = null;
+      var _sweepColA = null;
+      var _sweepColB = null;
       var _instMat = null;
       var _instPos = null;
       var _instScale = null;
       var _zeroMat = null;
       var ambientInstData = null;
+      var latestProbeData = null;
 
-      /* AutoPlay state */
+      /* AutoPlay & Projection Sweep animation clocks */
       var autoPlayClock = 0;
       var refineTimer = 0;
+      var projectionSweepClock = 0;
+      var SWEEP_PAUSE = 1.0;
+      var SWEEP_TRAVEL = 1.8;
+      var SWEEP_SETTLE = 0.35;
+      var SWEEP_TOTAL = SWEEP_PAUSE + SWEEP_TRAVEL + SWEEP_SETTLE;
 
       /* Theme color palettes for Three.js */
       var PALETTES = {
@@ -2652,11 +2668,13 @@
           else if (d.label === 'z') cone.rotation.x = Math.PI / 2;
           axesGroup.add(cone);
 
-          var sp = makeSpriteLabel(d.label, pal.hexAxis, 0.24);
-          sp.position.set(d.lPos[0], d.lPos[1], d.lPos[2]);
-          sp.visible = showLabels;
-          axesGroup.add(sp);
-          axisLabels.push(sp);
+          if (d.label !== 'z') {
+            var sp = makeSpriteLabel(d.label, pal.hexAxis, 0.24);
+            sp.position.set(d.lPos[0], d.lPos[1], d.lPos[2]);
+            sp.visible = showLabels;
+            axesGroup.add(sp);
+            axisLabels.push(sp);
+          }
         }
       }
 
@@ -3111,6 +3129,36 @@
         projShadowBorder.renderOrder = 8;
         probeGroup.add(projShadowMesh, projShadowBorder);
 
+        /* Sweeping copy of amber patch ΔS translating along F and absorbing into cross-section */
+        var sweepGeo = new THREE.BufferGeometry();
+        sweepGeo.setAttribute('position', new THREE.BufferAttribute(projSweepPosArr, 3));
+        projSweepMesh = new THREE.Mesh(
+          sweepGeo,
+          new THREE.MeshBasicMaterial({
+            color: pal.patch,
+            transparent: true,
+            opacity: 0.62,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          })
+        );
+        projSweepMesh.renderOrder = 9;
+        projSweepMesh.visible = false;
+
+        var sweepBorderGeo = new THREE.BufferGeometry();
+        sweepBorderGeo.setAttribute('position', new THREE.BufferAttribute(projSweepBorderArr, 3));
+        projSweepBorder = new THREE.LineLoop(
+          sweepBorderGeo,
+          new THREE.LineBasicMaterial({
+            color: pal.patch,
+            transparent: true,
+            opacity: 0.95
+          })
+        );
+        projSweepBorder.renderOrder = 10;
+        projSweepBorder.visible = false;
+        probeGroup.add(projSweepMesh, projSweepBorder);
+
         /* 4 dashed projection rays parallel to F */
         projRaysLines = new THREE.LineSegments(
           new THREE.BufferGeometry(),
@@ -3229,8 +3277,7 @@
           setArrow3D(arrowN, p, nScaled, pal.normal);
           labelSprites.n.visible = showLabels;
           if (showLabels) {
-            var nLabel = st.orientationSign > 0 ? 'n' : '−n';
-            updateSpriteLabel(labelSprites.n, nLabel, pal.hexNormal, 0.23);
+            updateSpriteLabel(labelSprites.n, 'n', pal.hexNormal, 0.23);
             var nTip = MathEngine.vAdd(p, nScaled);
             labelSprites.n.position.set(
               nTip.x + 0.16 * probeData.normal.x,
@@ -3553,7 +3600,114 @@
         syncParticleBuffers();
       }
 
-      /* Camera Preset & Smooth 550ms Align Along F Transition */
+      /* Animate second copy of amber patch ΔS translating along F and absorbing into projected cross-section */
+      function updateProjectionSweep(probeData) {
+        if (!projSweepMesh || !projSweepBorder) return;
+        var st = SharedState.get();
+        if (!st.projectionSweepActive || !probeData || probeData.fMag <= 1e-4) {
+          projSweepMesh.visible = false;
+          projSweepBorder.visible = false;
+          if (projShadowMesh) projShadowMesh.material.opacity = 0.62;
+          return;
+        }
+
+        var t = projectionSweepClock;
+        if (t < SWEEP_PAUSE) {
+          projSweepMesh.visible = false;
+          projSweepBorder.visible = false;
+          if (projShadowMesh) projShadowMesh.material.opacity = 0.62;
+          return;
+        }
+
+        var pal = getPal();
+        var shadowColor = pal.neutral;
+        if (probeData.fluxSignClass === 'pos') shadowColor = pal.pos;
+        else if (probeData.fluxSignClass === 'neg') shadowColor = pal.neg;
+
+        var corners = probeData.corners;
+        var projCorners = probeData.projCorners;
+        var fHat = probeData.fHat;
+        var deltas = [0, 0, 0, 0];
+        var sMin = Infinity;
+        var sMax = 0;
+        for (var k = 0; k < 4; k++) {
+          var d = (projCorners[k].x - corners[k].x) * fHat.x +
+                  (projCorners[k].y - corners[k].y) * fHat.y +
+                  (projCorners[k].z - corners[k].z) * fHat.z;
+          deltas[k] = d;
+          if (d < sMin) sMin = d;
+          if (d > sMax) sMax = d;
+        }
+
+        var sc = [null, null, null, null];
+        var absorbFrac = 0;
+        var fillOpacity = 0.62;
+        var borderOpacity = 0.95;
+
+        if (t < SWEEP_PAUSE + SWEEP_TRAVEL) {
+          var u = (t - SWEEP_PAUSE) / SWEEP_TRAVEL;
+          var uEase = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+          var s = uEase * sMax;
+          for (var i = 0; i < 4; i++) {
+            var hitPlane = s >= deltas[i];
+            var dist = hitPlane ? (deltas[i] - 0.008) : s;
+            sc[i] = {
+              x: corners[i].x + fHat.x * dist,
+              y: corners[i].y + fHat.y * dist,
+              z: corners[i].z + fHat.z * dist
+            };
+          }
+          if (sMax - sMin > 1e-4) {
+            absorbFrac = Math.max(0, Math.min(1, (s - sMin) / (sMax - sMin)));
+          } else {
+            absorbFrac = Math.max(0, Math.min(1, (uEase - 0.72) / 0.28));
+          }
+          var rampIn = Math.min(1, u / 0.08);
+          fillOpacity = 0.62 * rampIn * (1 - 0.28 * absorbFrac);
+          borderOpacity = 0.95 * rampIn * (1 - 0.20 * absorbFrac);
+          if (projShadowMesh) projShadowMesh.material.opacity = 0.62 + 0.28 * absorbFrac;
+        } else {
+          var fade = Math.max(0, 1 - (t - SWEEP_PAUSE - SWEEP_TRAVEL) / SWEEP_SETTLE);
+          for (var j = 0; j < 4; j++) {
+            sc[j] = {
+              x: projCorners[j].x - fHat.x * 0.008,
+              y: projCorners[j].y - fHat.y * 0.008,
+              z: projCorners[j].z - fHat.z * 0.008
+            };
+          }
+          absorbFrac = 1.0;
+          fillOpacity = 0.44 * fade;
+          borderOpacity = 0.76 * fade;
+          if (projShadowMesh) projShadowMesh.material.opacity = 0.62 + 0.28 * fade;
+        }
+
+        /* Write into pre-allocated typed arrays (zero per-frame allocations) */
+        var triIdx = [0, 1, 2, 0, 2, 3];
+        for (var ti = 0; ti < 6; ti++) {
+          var vtx = sc[triIdx[ti]];
+          projSweepPosArr[ti * 3]     = vtx.x;
+          projSweepPosArr[ti * 3 + 1] = vtx.y;
+          projSweepPosArr[ti * 3 + 2] = vtx.z;
+        }
+        for (var bi = 0; bi < 4; bi++) {
+          projSweepBorderArr[bi * 3]     = sc[bi].x;
+          projSweepBorderArr[bi * 3 + 1] = sc[bi].y;
+          projSweepBorderArr[bi * 3 + 2] = sc[bi].z;
+        }
+        projSweepMesh.geometry.attributes.position.needsUpdate = true;
+        projSweepBorder.geometry.attributes.position.needsUpdate = true;
+
+        _sweepColA.setHex(pal.patch).lerp(_sweepColB.setHex(shadowColor), absorbFrac);
+        projSweepMesh.material.color.copy(_sweepColA);
+        projSweepMesh.material.opacity = fillOpacity;
+        projSweepBorder.material.color.copy(_sweepColA);
+        projSweepBorder.material.opacity = borderOpacity;
+
+        projSweepMesh.visible = true;
+        projSweepBorder.visible = true;
+      }
+
+      /* Camera Presets */
       function startCameraTransition(targetPos, targetLookAt, durationMs) {
         if (!camera || !controls) return;
         cameraAnim = {
@@ -3572,22 +3726,6 @@
         var regime = MathEngine.getRegime(st.regimeId);
         var t = regime.camTarget;
         var pos;
-
-        if (preset === 'alignF') {
-          var probeData = MathEngine.evaluateProbe(st);
-          var p = probeData.p;
-          var fHat = probeData.fHat;
-          var lookTarget = MathEngine.vAdd(p, MathEngine.vScale(fHat, 0.25));
-          var dist = 3.45;
-          pos = MathEngine.vSub(p, MathEngine.vScale(fHat, dist));
-          /* Gimbal lock guard for camera.up = (0, 0, 1) */
-          if (Math.abs(fHat.z) > 0.998) {
-            pos.x += 0.025 * dist * 0.6;
-            pos.y -= 0.025 * dist * 0.8;
-          }
-          startCameraTransition(pos, lookTarget, 550);
-          return;
-        }
 
         if (preset === 'top') {
           pos = { x: 0.04, y: -0.10, z: 4.85 };
@@ -3635,6 +3773,7 @@
         var st = SharedState.get();
         var eff = SharedState.getEffectiveOverlays();
         if (eff.flowParticles && st.flowAnimPlaying) return true;
+        if (st.projectionSweepActive) return true;
         if (st.autoPlayMode !== null || st.riemannDelayRemaining > 0) return true;
         if (cameraAnim !== null) return true;
         if (isDragging || controlsSettling) return true;
@@ -3724,6 +3863,12 @@
           stepFlowParticles(dt);
         }
 
+        /* 2b. Looping Projection Sweep of ΔS copy along F */
+        if (st.projectionSweepActive) {
+          projectionSweepClock = (projectionSweepClock + dt) % SWEEP_TOTAL;
+          updateProjectionSweep(latestProbeData);
+        }
+
         /* 3. Delayed N x N Flux Patch Reveal (Step 7 surface preview) */
         if (st.riemannDelayRemaining > 0) {
           st.riemannDelayRemaining = Math.max(0, st.riemannDelayRemaining - dt);
@@ -3767,6 +3912,10 @@
       function resetAutoPlayClocks() {
         autoPlayClock = 0;
         refineTimer = 0;
+      }
+
+      function resetProjectionSweepClock() {
+        projectionSweepClock = 0;
       }
 
       /* Resize Handling (rAF-throttled ResizeObserver) */
@@ -3836,7 +3985,9 @@
         for (var ai = 0; ai < axisLabels.length; ai++) {
           axisLabels[ai].visible = showLabels;
         }
+        latestProbeData = probeData;
         updateProbeVisuals(probeData);
+        updateProjectionSweep(probeData);
 
         ensureLoopRunning();
       }
@@ -3856,6 +4007,8 @@
         _tmpQuat = new THREE.Quaternion();
         _pHeadCol = new THREE.Color();
         _pTailCol = new THREE.Color();
+        _sweepColA = new THREE.Color();
+        _sweepColB = new THREE.Color();
         _instMat = new THREE.Matrix4();
         _instPos = new THREE.Vector3();
         _instScale = new THREE.Vector3();
@@ -3970,6 +4123,7 @@
         syncScene: syncScene,
         applyCameraPreset: applyCameraPreset,
         resetAutoPlayClocks: resetAutoPlayClocks,
+        resetProjectionSweepClock: resetProjectionSweepClock,
         scheduleResize: scheduleResize,
         ensureLoopRunning: ensureLoopRunning
       };
@@ -4018,6 +4172,7 @@
         var step = NarrativeStoryboard.getStep(idx);
         var d = step.defaults;
         Renderer.resetAutoPlayClocks();
+        Renderer.resetProjectionSweepClock();
 
         var stepOverlaysCopy = {};
         for (var k in step.overlays) {
@@ -4041,6 +4196,7 @@
           orientationSign: d.orientationSign,
           stepOverlays: stepOverlaysCopy,
           autoPlayMode: step.autoPlayMode || null,
+          projectionSweepActive: !!step.projectionSweepDefault,
           riemannDelayRemaining: delaySec
         }, { all: true });
 
@@ -4101,10 +4257,13 @@
         els.nextStepBtn.disabled = st.stepIndex === NarrativeStoryboard.getCount() - 1;
 
         /* Interactive Parameters */
-        els.flipOrientationBtn.innerHTML = st.orientationSign > 0
-          ? 'Flip Orientation (+<span class="math-vec">n</span>)'
-          : 'Flip Orientation (−<span class="math-vec">n</span>)';
-        els.flipOrientationBtn.classList.toggle('btn-active', st.orientationSign < 0);
+        els.projectSweepBtn.classList.toggle('btn-active', st.projectionSweepActive);
+        els.projectSweepBtn.setAttribute('aria-pressed', st.projectionSweepActive ? 'true' : 'false');
+        els.projectSweepBtn.innerHTML = st.projectionSweepActive
+          ? 'Project <span class="math-op">Δ</span><span class="math">S</span>: On'
+          : 'Project <span class="math-op">Δ</span><span class="math">S</span> Along <span class="math-vec">F</span>';
+
+        els.flipOrientationBtn.textContent = 'Flip Orientation';
 
         els.sliderProbeU.min = String(reg.uMin);
         els.sliderProbeU.max = String(reg.uMax);
@@ -4157,6 +4316,11 @@
         }
 
         /* Desktop dock controls */
+        els.dockProjectSweepBtn.classList.toggle('btn-active', st.projectionSweepActive);
+        els.dockProjectSweepBtn.setAttribute('aria-pressed', st.projectionSweepActive ? 'true' : 'false');
+        els.dockProjectSweepBtn.innerHTML = st.projectionSweepActive
+          ? 'Project <span class="math-op">Δ</span><span class="math">S</span>: On'
+          : 'Project <span class="math-op">Δ</span><span class="math">S</span>';
         els.dockFlowToggleBtn.textContent = st.flowAnimPlaying ? 'Flow: On' : 'Flow: Off';
         els.dockFlowToggleBtn.classList.toggle('btn-active', st.flowAnimPlaying);
         els.dockVecScale.value = String(st.vectorScale);
@@ -4301,9 +4465,14 @@
         });
 
         /* Interactive Parameters */
-        els.alignAlongFBtn.addEventListener('click', function () {
-          Renderer.applyCameraPreset('alignF', false);
-        });
+        function toggleProjectionSweep() {
+          var st = SharedState.get();
+          var nextActive = !st.projectionSweepActive;
+          if (nextActive) Renderer.resetProjectionSweepClock();
+          SharedState.set({ projectionSweepActive: nextActive }, { sweep: true });
+        }
+        els.projectSweepBtn.addEventListener('click', toggleProjectionSweep);
+        els.dockProjectSweepBtn.addEventListener('click', toggleProjectionSweep);
         els.flipOrientationBtn.addEventListener('click', function () {
           var st = SharedState.get();
           SharedState.set({ orientationSign: -st.orientationSign }, { orientation: true, probe: true, riemann: true });
@@ -4413,7 +4582,8 @@
           narrativeTitle: document.getElementById('narrativeTitle'),
           narrativeProse: document.getElementById('narrativeProse'),
           narrativeVisualCheck: document.getElementById('narrativeVisualCheck'),
-          alignAlongFBtn: document.getElementById('alignAlongFBtn'),
+          projectSweepBtn: document.getElementById('projectSweepBtn'),
+          dockProjectSweepBtn: document.getElementById('dockProjectSweepBtn'),
           flipOrientationBtn: document.getElementById('flipOrientationBtn'),
           sliderProbeU: document.getElementById('sliderProbeU'),
           valProbeU: document.getElementById('valProbeU'),
