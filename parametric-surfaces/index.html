@@ -204,9 +204,9 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      height: 54px;
-      padding: 0 20px;
+      gap: 12px;
+      height: 40px;
+      padding: 0 14px;
       background: var(--bg-surface);
       border-bottom: 1px solid var(--border-hairline);
       flex-shrink: 0;
@@ -216,12 +216,12 @@
     .topbar-left {
       display: flex;
       align-items: baseline;
-      gap: 14px;
+      gap: 12px;
       min-width: 0;
     }
 
     .topbar-brand {
-      font-size: 17px;
+      font-size: 15px;
       font-weight: 700;
       letter-spacing: -0.015em;
       color: var(--text-primary);
@@ -229,7 +229,7 @@
     }
 
     .topbar-subtitle {
-      font-size: 13px;
+      font-size: 12.5px;
       color: var(--text-muted);
       white-space: nowrap;
       overflow: hidden;
@@ -239,8 +239,13 @@
     .topbar-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       flex-shrink: 0;
+    }
+
+    .topbar-actions .btn {
+      padding: 4px 10px;
+      font-size: 12px;
     }
 
     .btn {
@@ -331,8 +336,7 @@
       scrollbar-color: var(--border-hairline) transparent;
     }
 
-    .mobile-sheet-bar,
-    .mobile-view-section {
+    .mobile-sheet-bar {
       display: none;
     }
 
@@ -503,45 +507,6 @@
     /* Section 2: Narrative Stepper Card */
     .narrative-section {
       border-color: var(--border-strong);
-    }
-
-    .narrative-top-controls {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    .step-dots {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .step-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 999px;
-      border: 1px solid var(--border-strong);
-      background: var(--bg-subtle);
-      cursor: pointer;
-      padding: 0;
-      transition: transform 130ms var(--ease-out), background-color 130ms var(--ease-out), border-color 130ms var(--ease-out), width 160ms var(--ease-out);
-    }
-
-    .step-dot:hover {
-      border-color: var(--color-blue);
-    }
-
-    .step-dot.is-active {
-      width: 22px;
-      background: var(--btn-primary-bg);
-      border-color: var(--color-blue);
-    }
-
-    .step-dot.is-visited {
-      background: var(--border-strong);
     }
 
     .narrative-nav-btns {
@@ -1237,7 +1202,7 @@
       box-shadow: var(--shadow-elev);
     }
 
-    /* Touch-First Mobile Layout (< 900px): Pinned 3D Viewport + Docked Collapsible 4-Tab Bottom Sheet */
+    /* Touch-First Mobile Layout (< 900px): 50/50 3D Viewport + Ultra-Thin Collapsible Tabbed Bottom Sheet */
     @media (max-width: 899px) {
       html, body {
         overscroll-behavior: none;
@@ -1250,12 +1215,12 @@
         overflow: hidden;
       }
 
-      /* Single-row condensed mobile header */
+      /* Single-row slim mobile header (~36px) */
       .topbar {
-        height: 54px;
-        min-height: 54px;
-        padding: 0 10px;
-        gap: 8px;
+        height: 36px;
+        min-height: 36px;
+        padding: 4px 10px;
+        gap: 6px;
         flex-wrap: nowrap;
       }
 
@@ -1266,7 +1231,7 @@
       }
 
       .topbar-brand {
-        font-size: 14.5px;
+        font-size: 14px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -1277,7 +1242,7 @@
       }
 
       .topbar-actions {
-        gap: 6px;
+        gap: 5px;
         flex-shrink: 0;
       }
 
@@ -1287,23 +1252,26 @@
       }
 
       .topbar-actions .btn {
-        min-width: 44px;
-        min-height: 44px;
-        padding: 0 11px;
-        font-size: 12.5px;
+        height: 28px;
+        min-height: 28px;
+        min-width: 28px;
+        padding: 0 8px;
+        font-size: 11.5px;
+        border-radius: 6px;
       }
 
       #themeToggleBtn {
-        width: 44px;
+        width: 28px;
+        min-width: 28px;
         padding: 0;
       }
 
       #themeToggleBtn svg {
-        width: 18px;
-        height: 18px;
+        width: 15px;
+        height: 15px;
       }
 
-      /* Stacked workspace: 3D viewport on top (~56%), docked sheet below (~44%) */
+      /* Stacked workspace: exact 50/50 split when expanded */
       .workspace {
         flex-direction: column;
         overflow: hidden;
@@ -1311,7 +1279,7 @@
 
       .right-panel {
         order: 1;
-        flex: 1 1 56%;
+        flex: 1 1 50%;
         width: 100%;
         min-height: 0;
       }
@@ -1367,19 +1335,19 @@
         font-size: 11px;
       }
 
-      /* Hide desktop floating viewport dock wrapper on mobile (#bottomDock moves into View tab) */
+      /* Hide desktop floating viewport dock wrapper on mobile */
       .bottom-dock-wrap {
         display: none !important;
       }
 
-      /* Permanently docked collapsible tabbed bottom sheet */
+      /* Permanently docked collapsible tabbed bottom sheet (50% expanded) */
       .left-panel {
         order: 2;
         position: relative;
         width: 100%;
-        flex: 0 0 44%;
-        height: 44%;
-        max-height: 46%;
+        flex: 0 0 50%;
+        height: 50%;
+        max-height: 50%;
         min-height: 0;
         border-right: none;
         border-top: 1px solid var(--border-strong);
@@ -1402,10 +1370,14 @@
         display: none;
       }
 
-      /* Persistent top sheet bar: collapse/expand toggle + 4-tab strip */
+      /* Ultra-thin single-row strip: Narrative | Domain | Controls | Collapse */
       .mobile-sheet-bar {
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        align-items: center;
+        gap: 4px;
+        padding: 3px 6px;
+        min-height: 32px;
         flex-shrink: 0;
         background: var(--bg-surface);
         border-bottom: 1px solid var(--border-hairline);
@@ -1413,107 +1385,71 @@
 
       .left-panel.is-sheet-collapsed .mobile-sheet-bar {
         border-bottom: none;
-        padding-bottom: env(safe-area-inset-bottom, 0px);
+        padding-bottom: calc(3px + env(safe-area-inset-bottom, 0px));
       }
 
-      .mobile-sheet-toggle-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
-        padding: 0 8px 0 12px;
-        border-bottom: 1px solid var(--border-hairline);
+      .mobile-tab-list {
+        display: contents;
       }
 
-      .mobile-sheet-grip {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
-        min-width: 0;
-        color: var(--text-muted);
-        font-size: 11.5px;
-        font-weight: 600;
-      }
-
-      .mobile-sheet-pill {
-        width: 28px;
-        height: 4px;
-        border-radius: 999px;
-        background: var(--border-strong);
-        flex-shrink: 0;
-      }
-
+      .mobile-tab-btn,
       .sheet-collapse-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        min-height: 44px;
-        min-width: 44px;
-        padding: 0 12px;
-        border: none;
-        background: transparent;
-        color: var(--text-primary);
-        font-family: var(--font-sans);
-        font-size: 12.5px;
-        font-weight: 600;
-        cursor: pointer;
-        white-space: nowrap;
-        flex-shrink: 0;
-      }
-
-      .sheet-collapse-btn:focus-visible {
-        outline: 2px solid var(--color-blue);
-        outline-offset: -2px;
+        height: 26px;
+        min-height: 26px;
+        min-width: 0;
+        padding: 0 4px;
         border-radius: 6px;
-      }
-
-      .sheet-collapse-btn svg {
-        width: 15px;
-        height: 15px;
-        transition: transform 160ms var(--ease-out);
-      }
-
-      .left-panel.is-sheet-collapsed .sheet-collapse-btn svg {
-        transform: rotate(180deg);
-      }
-
-      .mobile-tab-strip {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 4px;
-        padding: 5px 8px;
-        background: var(--bg-surface);
-      }
-
-      .mobile-tab-btn {
-        min-height: 44px;
-        min-width: 44px;
-        padding: 0 6px;
-        border-radius: 8px;
-        border: 1px solid transparent;
-        background: var(--bg-subtle);
-        color: var(--text-secondary);
         font-family: var(--font-sans);
-        font-size: 12.5px;
+        font-size: 12px;
         font-weight: 600;
+        line-height: 1;
         cursor: pointer;
         white-space: nowrap;
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        gap: 3px;
         transition: background-color 130ms var(--ease-out), border-color 130ms var(--ease-out), color 130ms var(--ease-out);
       }
 
-      .mobile-tab-btn:focus-visible {
+      .mobile-tab-btn {
+        border: 1px solid transparent;
+        background: var(--bg-subtle);
+        color: var(--text-secondary);
+      }
+
+      .mobile-tab-btn:focus-visible,
+      .sheet-collapse-btn:focus-visible {
         outline: 2px solid var(--color-blue);
-        outline-offset: 2px;
+        outline-offset: -2px;
       }
 
       .mobile-tab-btn.is-active {
         background: var(--btn-primary-bg);
         border-color: var(--btn-primary-border);
         color: var(--btn-primary-text);
+      }
+
+      .sheet-collapse-btn {
+        border: 1px solid var(--border-hairline);
+        background: transparent;
+        color: var(--text-secondary);
+      }
+
+      .sheet-collapse-btn:hover {
+        color: var(--text-primary);
+        border-color: var(--border-strong);
+      }
+
+      .sheet-collapse-btn svg {
+        width: 12px;
+        height: 12px;
+        flex-shrink: 0;
+        transition: transform 160ms var(--ease-out);
+      }
+
+      .left-panel.is-sheet-collapsed .sheet-collapse-btn svg {
+        transform: rotate(180deg);
       }
 
       /* Scrollable bottom sheet content body */
@@ -1537,8 +1473,7 @@
 
       .left-panel[data-active-tab="narrative"] .panel-section[data-mobile-tab="narrative"],
       .left-panel[data-active-tab="domain"] .panel-section[data-mobile-tab="domain"],
-      .left-panel[data-active-tab="controls"] .panel-section[data-mobile-tab="controls"],
-      .left-panel[data-active-tab="view"] .panel-section[data-mobile-tab="view"] {
+      .left-panel[data-active-tab="controls"] .panel-section[data-mobile-tab="controls"] {
         display: block;
       }
 
@@ -1566,67 +1501,13 @@
         padding: 8px 12px 12px 12px;
       }
 
-      /* Touch target minimums (>= 44x44px) for buttons, nav, presets, sweeps, overrides */
-      .btn,
-      .btn-sm {
+      /* Touch target minimums (>= 44x44px) for in-sheet buttons, nav, presets, sweeps, overrides */
+      .left-panel .btn,
+      .left-panel .btn-sm {
         min-height: 44px;
         min-width: 44px;
         padding: 8px 14px;
         font-size: 13px;
-      }
-
-      .narrative-top-controls {
-        margin-bottom: 4px;
-      }
-
-      .step-dots {
-        width: 100%;
-        justify-content: space-between;
-        gap: 0;
-      }
-
-      .step-dot {
-        position: relative;
-        flex: 1 1 0;
-        width: auto;
-        min-width: 44px;
-        min-height: 44px;
-        height: 44px;
-        border: none;
-        background: transparent;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-      }
-
-      .step-dot.is-active {
-        width: auto;
-        background: transparent;
-        border-color: transparent;
-      }
-
-      .step-dot.is-visited {
-        background: transparent;
-      }
-
-      .step-dot::after {
-        content: '';
-        width: 10px;
-        height: 10px;
-        border-radius: 999px;
-        border: 1px solid var(--border-strong);
-        background: var(--bg-subtle);
-        transition: width 160ms var(--ease-out), background-color 130ms var(--ease-out), border-color 130ms var(--ease-out);
-      }
-
-      .step-dot.is-active::after {
-        width: 24px;
-        background: var(--btn-primary-bg);
-        border-color: var(--color-blue);
-      }
-
-      .step-dot.is-visited::after {
-        background: var(--border-strong);
       }
 
       /* Domain tab: full-width canvas + stacked full-width sliders */
@@ -1733,120 +1614,6 @@
         padding: 6px 8px;
         font-size: 12.5px;
       }
-
-      /* View tab: reparented #bottomDock styled cleanly inside bottom sheet */
-      #mobileViewDockHost .bottom-dock {
-        position: static;
-        transform: none;
-        opacity: 1;
-        visibility: visible;
-        pointer-events: auto;
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 10px;
-        padding: 0;
-        background: transparent;
-        border: none;
-        border-radius: 0;
-        box-shadow: none;
-        width: 100%;
-      }
-
-      #mobileViewDockHost .dock-sep {
-        display: none;
-      }
-
-      #mobileViewDockHost .dock-group {
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 8px;
-        padding: 10px;
-        border-radius: 8px;
-        background: var(--bg-subtle);
-        border: 1px solid var(--border-hairline);
-        white-space: normal;
-      }
-
-      #mobileViewDockHost .dock-label {
-        font-size: 12.5px;
-      }
-
-      #mobileViewDockHost .seg-control {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        width: 100%;
-        padding: 3px;
-        gap: 4px;
-      }
-
-      #mobileViewDockHost .seg-control[aria-label="Normal vector scaling"] {
-        grid-template-columns: repeat(3, 1fr);
-      }
-
-      #mobileViewDockHost .seg-btn {
-        min-height: 44px;
-        min-width: 44px;
-        padding: 8px 10px;
-        font-size: 12.5px;
-        background: var(--bg-surface);
-        border-color: var(--border-hairline);
-        color: var(--text-secondary);
-      }
-
-      #mobileViewDockHost .seg-btn.is-active {
-        background: var(--btn-primary-bg);
-        border-color: var(--btn-primary-border);
-        color: var(--btn-primary-text);
-      }
-
-      #mobileViewDockHost .dock-opacity-slider {
-        width: 100% !important;
-      }
-
-      #mobileViewDockHost #gridLinesBtn {
-        width: 100%;
-        min-height: 44px;
-        font-size: 13px;
-        border: 1px solid var(--border-hairline);
-        background: var(--bg-surface);
-      }
-
-      #mobileViewDockHost #gridLinesBtn.is-active {
-        background: var(--btn-primary-bg);
-        border-color: var(--btn-primary-border);
-        color: var(--btn-primary-text);
-      }
-    }
-
-    /* Compact single-row sheet bar for short mobile landscape screens */
-    @media (max-width: 899px) and (max-height: 500px) {
-      .topbar {
-        height: 48px;
-        min-height: 48px;
-      }
-
-      .mobile-sheet-bar {
-        flex-direction: row-reverse;
-        align-items: center;
-        gap: 6px;
-        padding: 3px 8px;
-      }
-
-      .mobile-sheet-toggle-row {
-        border-bottom: none;
-        padding: 0;
-      }
-
-      .mobile-sheet-grip {
-        display: none;
-      }
-
-      .mobile-tab-strip {
-        flex: 1;
-        padding: 0;
-      }
     }
   </style>
 </head>
@@ -1883,24 +1650,17 @@
     <main class="workspace">
       <!-- Left Panel (Desktop Sidebar >= 900px / Docked Collapsible Tabbed Bottom Sheet < 900px) -->
       <aside id="leftPanel" class="left-panel" data-active-tab="narrative" aria-label="Lecture narrative and surface controls">
-        <!-- Mobile Persistent Bottom Sheet Bar (< 900px only) -->
+        <!-- Mobile Ultra-Thin Persistent Sheet Strip (< 900px only) -->
         <div id="mobileSheetBar" class="mobile-sheet-bar">
-          <div class="mobile-sheet-toggle-row">
-            <div class="mobile-sheet-grip" aria-hidden="true">
-              <span class="mobile-sheet-pill"></span>
-              <span id="mobileSheetStatus">Panel</span>
-            </div>
-            <button id="sheetCollapseBtn" type="button" class="sheet-collapse-btn" aria-expanded="true" aria-controls="leftPanelBody">
-              <span id="sheetCollapseLabel">Collapse Panel</span>
-              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 8 10 13 15 8"></polyline></svg>
-            </button>
-          </div>
-          <div class="mobile-tab-strip" role="tablist" aria-label="Control panel tabs">
+          <div class="mobile-tab-list" role="tablist" aria-label="Control panel tabs">
             <button type="button" role="tab" class="mobile-tab-btn is-active" data-mobile-tab-btn="narrative" aria-selected="true">Narrative</button>
             <button type="button" role="tab" class="mobile-tab-btn" data-mobile-tab-btn="domain" aria-selected="false">Domain</button>
             <button type="button" role="tab" class="mobile-tab-btn" data-mobile-tab-btn="controls" aria-selected="false">Controls</button>
-            <button type="button" role="tab" class="mobile-tab-btn" data-mobile-tab-btn="view" aria-selected="false">View</button>
           </div>
+          <button id="sheetCollapseBtn" type="button" class="sheet-collapse-btn" aria-expanded="true" aria-controls="leftPanelBody">
+            <span id="sheetCollapseLabel">Collapse</span>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 8 10 13 15 8"></polyline></svg>
+          </button>
         </div>
 
         <div id="leftPanelBody" class="left-panel-body">
@@ -1922,9 +1682,6 @@
             </div>
           </div>
           <div class="section-body">
-            <div class="narrative-top-controls">
-              <div id="stepDots" class="step-dots" role="tablist" aria-label="Lecture steps"></div>
-            </div>
             <h3 id="stepTitle" class="step-heading"></h3>
             <p id="stepProse" class="step-prose"></p>
             <div class="step-check-box">
@@ -2185,18 +1942,6 @@
             <div id="readoutSingularNote" class="readout-singular-note" role="status">
               Singular point: ‖<span class="math-vec">r</span><span class="math-inline"><sub>u</sub></span> × <span class="math-vec">r</span><span class="math-inline"><sub>v</sub></span>‖ ≈ 0 — normal vanishes and tangent plane is undefined.
             </div>
-          </div>
-        </section>
-
-        <!-- 6. Mobile View Controls Tab Host (hosts #bottomDock on < 900px; hidden on desktop) -->
-        <section id="mobileViewSection" class="panel-section mobile-view-section" data-section="view" data-mobile-tab="view">
-          <div class="section-header">
-            <div class="section-header-left">
-              <h2 class="section-title">3D Viewport &amp; Camera</h2>
-            </div>
-          </div>
-          <div class="section-body">
-            <div id="mobileViewDockHost"></div>
           </div>
         </section>
         </div>
@@ -2956,7 +2701,8 @@
           },
           {
             id: 'curvature-limit',
-            title: 'Curvature Gap & Shrinking Δu, Δv → 0',
+            title: 'Shrinking Δu, Δv → 0: Curvature & Convergence',
+            autoPlayPatch: true,
             cameraPreset: 'iso',
             uFrac: 0.13,
             vFrac: 0.11,
@@ -2976,15 +2722,15 @@
             },
             getProse: function (presetKey) {
               if (presetKey === 'sphere') {
-                return 'Widening <span class="math-inline">Δu</span> and <span class="math-inline">Δv</span> to 18% exposes why <span class="math-inline">dS</span> is a local linear approximation. The <span class="kw-emerald">flat green parallelogram <span class="math-inline">dS</span></span> peels visibly off the <span class="kw-amber">curved amber sphere patch <span class="math-inline">ΔS</span></span>, opening both a 3D gap and a measurable area error in the readout. Shrink the Patch Scale slider toward 2%, and curvature fades out locally so <span class="math-inline">dS</span> and <span class="math-inline">ΔS</span> agree.';
+                return 'Watch the live animation as <span class="math-inline">Δu</span> and <span class="math-inline">Δv</span> shrink toward zero. When <span class="math-inline">Δu</span> and <span class="math-inline">Δv</span> are large, the <span class="kw-emerald">flat green parallelogram <span class="math-inline">dS</span></span> peels visibly off the <span class="kw-amber">curved amber sphere patch <span class="math-inline">ΔS</span></span>, opening a clear 3D curvature gap and area error in the readout. As <span class="math-inline">Δu, Δv → 0</span>, the flat green parallelogram becomes a better and better approximation to the curved amber patch, pulling both the 3D gap and relative area error toward zero.';
               }
               if (presetKey === 'saddle') {
-                return 'With <span class="math-inline">Δu</span> and <span class="math-inline">Δv</span> widened to 18%, notice how the opposite corners of the <span class="kw-emerald">flat green parallelogram <span class="math-inline">dS</span></span> pull away from the twisting <span class="kw-amber">amber patch <span class="math-inline">ΔS</span></span>. Curvature creates a clear discrepancy between flat <span class="math-inline">dS</span> and curved <span class="math-inline">ΔS</span> in the readout. Drag Patch Scale down toward 2%, and the saddle flattens locally so the two areas converge.';
+                return 'Watch the live animation as <span class="math-inline">Δu</span> and <span class="math-inline">Δv</span> shrink toward zero. When <span class="math-inline">Δu</span> and <span class="math-inline">Δv</span> are large, the opposite corners of the <span class="kw-emerald">flat green parallelogram <span class="math-inline">dS</span></span> pull noticeably away from the twisting <span class="kw-amber">curved amber patch <span class="math-inline">ΔS</span></span>. As <span class="math-inline">Δu, Δv → 0</span>, the saddle flattens locally so the flat green parallelogram <span class="math-inline">dS</span> becomes a better and better approximation to <span class="math-inline">ΔS</span>, driving both the 3D gap and relative area error toward zero.';
               }
-              return 'Watch what happens when we widen <span class="math-inline">Δu</span> and <span class="math-inline">Δv</span> to 18% on this curved region of the torus. The <span class="kw-emerald">flat green parallelogram <span class="math-inline">dS</span></span> lifts visibly away from the <span class="kw-amber">curved amber patch <span class="math-inline">ΔS</span></span>, and their readout areas drift apart. Now drag the Patch Scale slider down toward 2%: the green sheet hugs the surface again and <span class="math-inline">dS</span> converges to <span class="math-inline">ΔS</span>.';
+              return 'Watch the live animation as <span class="math-inline">Δu</span> and <span class="math-inline">Δv</span> shrink toward zero on this curved region of the torus. When <span class="math-inline">Δu</span> and <span class="math-inline">Δv</span> are large, the <span class="kw-emerald">flat green parallelogram <span class="math-inline">dS</span></span> starts visibly separated from the <span class="kw-amber">curved amber patch <span class="math-inline">ΔS</span></span> with a measurable area discrepancy. As <span class="math-inline">Δu, Δv → 0</span>, the flat green parallelogram hugs the surface and becomes a better and better approximation to <span class="math-inline">ΔS</span>, shrinking both the 3D curvature gap and relative area error toward zero.';
             },
             getVisualCheck: function () {
-              return 'Drag the <span class="kw-amber">Patch Scale</span> slider smoothly from 18% down to 2% and watch both the 3D separation and the relative area gap shrink toward 0%.';
+              return 'Watch <span class="kw-emerald">dS</span> converge onto <span class="kw-amber">ΔS</span> live as the <span class="kw-amber">Patch Scale</span> shrinks, or pause and scrub the Patch Scale slider manually to compare any size.';
             }
           }
         ];
@@ -4573,8 +4319,6 @@
           leftPanelBody: document.getElementById('leftPanelBody'),
           sheetCollapseBtn: document.getElementById('sheetCollapseBtn'),
           sheetCollapseLabel: document.getElementById('sheetCollapseLabel'),
-          mobileSheetStatus: document.getElementById('mobileSheetStatus'),
-          mobileViewDockHost: document.getElementById('mobileViewDockHost'),
 
           activeSurfaceBadge: document.getElementById('activeSurfaceBadge'),
           presetFormulaMain: document.getElementById('presetFormulaMain'),
@@ -4582,7 +4326,6 @@
           viewportSurfaceTitle: document.getElementById('viewportSurfaceTitle'),
 
           stepCounterBadge: document.getElementById('stepCounterBadge'),
-          stepDots: document.getElementById('stepDots'),
           prevStepBtn: document.getElementById('prevStepBtn'),
           nextStepBtn: document.getElementById('nextStepBtn'),
           stepTitle: document.getElementById('stepTitle'),
@@ -4616,7 +4359,6 @@
 
           viewport3d: document.getElementById('viewport3d'),
           bottomDockWrap: document.getElementById('bottomDockWrap'),
-          bottomDock: document.getElementById('bottomDock'),
           dockToggleBtn: document.getElementById('dockToggleBtn'),
           opacitySlider: document.getElementById('opacitySlider'),
           gridLinesBtn: document.getElementById('gridLinesBtn')
@@ -4726,6 +4468,16 @@
           scheduleSweepTick();
         }
 
+        function startPatchSweep() {
+          SharedState.sweep.patch = true;
+          SharedState.sweep.patchHold = 0;
+          updateSweepButtons();
+          if (!SharedState.sweep.rafId && !SharedState.sweep.timerId) {
+            SharedState.sweep.lastTime = performance.now();
+            scheduleSweepTick();
+          }
+        }
+
         function toggleSweep(axis) {
           SharedState.sweep[axis] = !SharedState.sweep[axis];
           if (axis === 'patch' && SharedState.sweep.patch) {
@@ -4747,25 +4499,6 @@
         }
 
         /* --- UI Sync Helpers --- */
-        function buildStepDots() {
-          el.stepDots.innerHTML = '';
-          var total = NarrativeStoryboard.count();
-          for (var i = 0; i < total; i++) {
-            (function (idx) {
-              var step = NarrativeStoryboard.getStep(idx);
-              var btn = document.createElement('button');
-              btn.type = 'button';
-              btn.className = 'step-dot';
-              btn.setAttribute('aria-label', 'Step ' + (idx + 1) + ': ' + step.title);
-              btn.title = 'Step ' + (idx + 1) + ': ' + step.title;
-              btn.addEventListener('click', function () {
-                goToStep(idx, false);
-              });
-              el.stepDots.appendChild(btn);
-            })(i);
-          }
-        }
-
         function syncStepUI() {
           var idx = SharedState.stepIndex;
           var total = NarrativeStoryboard.count();
@@ -4782,16 +4515,6 @@
           el.prevStepBtn.disabled = idx <= 0;
           el.nextStepBtn.disabled = idx >= total - 1;
           el.nextStepBtn.textContent = idx >= total - 1 ? 'End' : 'Next';
-
-          if (el.mobileSheetStatus) {
-            el.mobileSheetStatus.textContent = counterText + ' · ' + MathEngine.getPreset(SharedState.presetKey).shortName;
-          }
-
-          var dots = el.stepDots.querySelectorAll('.step-dot');
-          for (var i = 0; i < dots.length; i++) {
-            dots[i].classList.toggle('is-active', i === idx);
-            dots[i].classList.toggle('is-visited', i !== idx && Boolean(SharedState.visitedSteps[i]));
-          }
         }
 
         function syncPresetUI() {
@@ -4800,10 +4523,6 @@
           el.presetFormulaMain.innerHTML = preset.formulaHtml;
           el.presetFormulaDomain.innerHTML = preset.domainHtml;
           el.viewportSurfaceTitle.textContent = preset.name;
-          if (el.mobileSheetStatus) {
-            var total = NarrativeStoryboard.count();
-            el.mobileSheetStatus.textContent = 'Step ' + (SharedState.stepIndex + 1) + ' of ' + total + ' · ' + preset.shortName;
-          }
 
           var pills = document.querySelectorAll('[data-preset]');
           for (var i = 0; i < pills.length; i++) {
@@ -4920,6 +4639,10 @@
           var step = NarrativeStoryboard.getStep(clamped);
           setActiveCamButton(step.cameraPreset);
           Renderer.view3D.setCameraPreset(step.cameraPreset, Boolean(instantCam));
+
+          if (step.autoPlayPatch) {
+            startPatchSweep();
+          }
         }
 
         function selectPreset(presetKey, instantCam) {
@@ -4935,6 +4658,10 @@
           var step = NarrativeStoryboard.getStep(SharedState.stepIndex);
           setActiveCamButton(step.cameraPreset);
           Renderer.view3D.setCameraPreset(step.cameraPreset, Boolean(instantCam));
+
+          if (step.autoPlayPatch) {
+            startPatchSweep();
+          }
         }
 
         function restartNarrative() {
@@ -4959,19 +4686,6 @@
           return window.innerWidth < 900;
         }
 
-        function syncDockHost() {
-          if (!el.bottomDock || !el.bottomDockWrap || !el.mobileViewDockHost) return;
-          if (isMobileViewport()) {
-            if (el.bottomDock.parentNode !== el.mobileViewDockHost) {
-              el.mobileViewDockHost.appendChild(el.bottomDock);
-            }
-          } else {
-            if (el.bottomDock.parentNode !== el.bottomDockWrap) {
-              el.bottomDockWrap.appendChild(el.bottomDock);
-            }
-          }
-        }
-
         function setMobileSheetCollapsed(collapsed) {
           SharedState.mobileSheetCollapsed = Boolean(collapsed);
           el.leftPanel.classList.toggle('is-sheet-collapsed', SharedState.mobileSheetCollapsed);
@@ -4979,7 +4693,7 @@
             el.sheetCollapseBtn.setAttribute('aria-expanded', String(!SharedState.mobileSheetCollapsed));
           }
           if (el.sheetCollapseLabel) {
-            el.sheetCollapseLabel.textContent = SharedState.mobileSheetCollapsed ? 'Expand Panel' : 'Collapse Panel';
+            el.sheetCollapseLabel.textContent = SharedState.mobileSheetCollapsed ? 'Expand' : 'Collapse';
           }
           Renderer.view3D.resize();
           window.requestAnimationFrame(function () {
@@ -4991,14 +4705,16 @@
           });
         }
 
+        var VALID_MOBILE_TABS = ['narrative', 'domain', 'controls'];
+
         function setMobileTab(tabKey) {
-          if (!tabKey) return;
-          SharedState.mobileActiveTab = tabKey;
-          el.leftPanel.setAttribute('data-active-tab', tabKey);
+          var nextTab = VALID_MOBILE_TABS.indexOf(tabKey) !== -1 ? tabKey : 'narrative';
+          SharedState.mobileActiveTab = nextTab;
+          el.leftPanel.setAttribute('data-active-tab', nextTab);
 
           var tabBtns = document.querySelectorAll('[data-mobile-tab-btn]');
           for (var i = 0; i < tabBtns.length; i++) {
-            var active = tabBtns[i].getAttribute('data-mobile-tab-btn') === tabKey;
+            var active = tabBtns[i].getAttribute('data-mobile-tab-btn') === nextTab;
             tabBtns[i].classList.toggle('is-active', active);
             tabBtns[i].setAttribute('aria-selected', String(active));
           }
@@ -5011,7 +4727,7 @@
             el.leftPanelBody.scrollTop = 0;
           }
 
-          if (tabKey === 'domain') {
+          if (nextTab === 'domain') {
             Renderer.domain2D.resize();
             syncGeometryAndReadouts();
             window.requestAnimationFrame(function () {
@@ -5233,7 +4949,9 @@
           var wasNarrow = isMobileViewport();
           function handleViewportChange() {
             var isNarrow = isMobileViewport();
-            syncDockHost();
+            if (isNarrow && VALID_MOBILE_TABS.indexOf(SharedState.mobileActiveTab) === -1) {
+              setMobileTab('narrative');
+            }
             if (isNarrow !== wasNarrow) {
               wasNarrow = isNarrow;
               Renderer.resizeAll();
@@ -5254,8 +4972,6 @@
         }
 
         function start() {
-          buildStepDots();
-          syncDockHost();
           Renderer.view3D.init();
           Renderer.domain2D.init(function (isStart) {
             if (isStart) stopSweeps(true, true);
