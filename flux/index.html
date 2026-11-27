@@ -1,0 +1,4501 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Surface Flux: Local Projection to Global Integral</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,500;0,600;0,700;1,500;1,600;1,700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+  <style>
+    :root,
+    html[data-theme="dark"] {
+      --bg-app: #0f172a;
+      --bg-card: #1e293b;
+      --bg-elevated: #253349;
+      --bg-inset: #0f172a;
+      --bg-viewport: #0b0f19;
+      --bg-overlay: rgba(30, 41, 59, 0.94);
+      --border-hairline: #334155;
+      --border-strong: #475569;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --col-field: #1d6bff;
+      --col-normal: #ff3b3b;
+      --col-pos: #16c64f;
+      --col-neg: #ff3b3b;
+      --col-patch: #fbbf24;
+      --col-neutral: #94a3b8;
+      --col-proj: #6366f1;
+      --warn-bg: #451a03;
+      --warn-border: #f59e0b;
+      --warn-text: #fde68a;
+      --check-bg: rgba(37, 99, 235, 0.14);
+      --check-border: rgba(96, 165, 250, 0.38);
+      --shadow-float: 0 8px 24px rgba(2, 6, 23, 0.52);
+    }
+
+    html[data-theme="light"] {
+      --bg-app: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-elevated: #f8fafc;
+      --bg-inset: #f1f5f9;
+      --bg-viewport: #f4f7fb;
+      --bg-overlay: rgba(255, 255, 255, 0.95);
+      --border-hairline: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --col-field: #0044dd;
+      --col-normal: #e60000;
+      --col-pos: #008a1e;
+      --col-neg: #e60000;
+      --col-patch: #d97706;
+      --col-neutral: #64748b;
+      --col-proj: #4338ca;
+      --warn-bg: #fffbeb;
+      --warn-border: #d97706;
+      --warn-text: #92400e;
+      --check-bg: rgba(37, 99, 235, 0.08);
+      --check-border: rgba(37, 99, 235, 0.30);
+      --shadow-float: 0 6px 20px rgba(15, 23, 42, 0.14);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .math {
+      font-family: 'STIX Two Text', 'Cambria Math', Georgia, 'Times New Roman', serif;
+      font-style: italic;
+      font-weight: 500;
+    }
+
+    .math-vec {
+      font-family: 'STIX Two Text', 'Cambria Math', Georgia, 'Times New Roman', serif;
+      font-style: normal;
+      font-weight: 700;
+    }
+
+    .math-op {
+      font-family: 'STIX Two Text', 'Cambria Math', Georgia, 'Times New Roman', serif;
+      font-style: normal;
+      font-weight: 500;
+    }
+
+    .mono {
+      font-family: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .c-field { color: var(--col-field); font-weight: 600; }
+    .c-normal { color: var(--col-normal); font-weight: 600; }
+    .c-pos { color: var(--col-pos); font-weight: 600; }
+    .c-neg { color: var(--col-neg); font-weight: 600; }
+    .c-patch { color: var(--col-patch); font-weight: 600; }
+    .c-proj { color: var(--col-proj); font-weight: 600; }
+    .c-neutral { color: var(--col-neutral); font-weight: 600; }
+
+    /* Root Shell */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-app);
+    }
+
+    /* Ultra-slim Topbar */
+    .topbar {
+      flex: 0 0 auto;
+      height: 40px;
+      padding: 0 14px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: nowrap;
+      z-index: 20;
+    }
+
+    .topbar-brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .topbar-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      margin: 0;
+      flex-shrink: 0;
+    }
+
+    .topbar-subtitle {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.2;
+      padding: 4px 10px;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: var(--bg-inset);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-active:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .icon-svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    /* Main Workspace Split */
+    .workspace {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: row;
+      overflow: hidden;
+    }
+
+    /* Left Panel (Desktop Sidebar / Mobile Bottom Sheet) */
+    #leftPanel {
+      width: 452px;
+      flex: 0 0 452px;
+      min-height: 0;
+      background: var(--bg-app);
+      border-right: 1px solid var(--border-hairline);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+
+    .mobile-sheet-bar {
+      display: none;
+    }
+
+    .left-panel-body {
+      display: contents;
+    }
+
+    /* Panel Section Cards */
+    .panel-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .panel-section-header {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .panel-section-header:hover {
+      background: var(--bg-elevated);
+    }
+
+    .panel-section.is-collapsed .panel-section-header {
+      border-bottom-color: transparent;
+    }
+
+    .panel-section.is-collapsed .panel-section-body {
+      display: none;
+    }
+
+    .section-chevron {
+      width: 16px;
+      height: 16px;
+      color: var(--text-muted);
+      transition: transform 0.16s ease;
+      flex-shrink: 0;
+    }
+
+    .panel-section.is-collapsed .section-chevron {
+      transform: rotate(-90deg);
+    }
+
+    .panel-section-body {
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Narrative Card */
+    .narrative-nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .narrative-nav-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .narrative-nav-btns .btn {
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+
+    .narrative-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--text-primary);
+    }
+
+    .narrative-prose {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.56;
+      color: var(--text-secondary);
+    }
+
+    .narrative-check {
+      background: var(--check-bg);
+      border: 1px solid var(--check-border);
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 12.25px;
+      line-height: 1.48;
+      color: var(--text-primary);
+    }
+
+    .narrative-check strong {
+      color: var(--text-primary);
+    }
+
+    /* Interactive Parameters Card */
+    .param-action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .param-action-row .btn {
+      padding: 7px 9px;
+      font-size: 12px;
+      width: 100%;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .control-group.is-disabled {
+      opacity: 0.55;
+    }
+
+    .control-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .control-label {
+      color: var(--text-secondary);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .control-value {
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .control-note {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .slider-with-play {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .slider-with-play input[type="range"] {
+      flex: 1 1 auto;
+    }
+
+    .sweep-btn {
+      padding: 4px 9px;
+      font-size: 11.5px;
+      min-width: 66px;
+      flex-shrink: 0;
+    }
+
+    /* Custom Range Inputs */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 22px;
+      background: transparent;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    input[type="range"]:disabled {
+      cursor: not-allowed;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border-hairline);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid #ffffff;
+      margin-top: -5.5px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border-hairline);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--primary);
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Regime Selector Card */
+    .regime-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .regime-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
+      padding: 8px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .regime-btn:hover {
+      border-color: var(--border-strong);
+    }
+
+    .regime-btn.is-active {
+      border-color: var(--primary);
+      background: var(--check-bg);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    .regime-btn-title {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text-primary);
+    }
+
+    .regime-btn-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.25;
+    }
+
+    /* Visual Overlay Overrides Card */
+    .override-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .override-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 6px;
+      border-radius: 7px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .override-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      min-width: 0;
+    }
+
+    .swatch-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .tri-group {
+      display: inline-flex;
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border-hairline);
+      flex-shrink: 0;
+    }
+
+    .tri-btn {
+      border: none;
+      border-right: 1px solid var(--border-hairline);
+      background: var(--bg-card);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      cursor: pointer;
+    }
+
+    .tri-btn:last-child {
+      border-right: none;
+    }
+
+    .tri-btn.is-selected {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .override-footer {
+      display: flex;
+      justify-content: flex-end;
+      padding-top: 2px;
+    }
+
+    /* Live Flux Readout Card */
+    .readout-subhead {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .readout-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .readout-cell {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: 7px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .readout-cell.span-2 {
+      grid-column: span 2;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .readout-k {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .readout-v {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .balance-bar-wrap {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      border-radius: 7px;
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .balance-bar-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .balance-track {
+      position: relative;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      overflow: hidden;
+      display: flex;
+    }
+
+    .balance-half {
+      flex: 1 1 50%;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .balance-half-neg {
+      display: flex;
+      justify-content: flex-end;
+      border-right: 1px solid var(--border-strong);
+    }
+
+    .balance-half-pos {
+      display: flex;
+      justify-content: flex-start;
+    }
+
+    .balance-fill-neg {
+      height: 100%;
+      background: var(--col-neg);
+      width: 0%;
+      transition: width 0.14s ease;
+    }
+
+    .balance-fill-pos {
+      height: 100%;
+      background: var(--col-pos);
+      width: 0%;
+      transition: width 0.14s ease;
+    }
+
+    /* Right Panel: 3D Viewport */
+    .right-panel {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+      background: var(--bg-viewport);
+      overflow: hidden;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    #canvasHost {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    #canvasHost canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    /* Top-left Orientation Legend */
+    .viewport-legend {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 10;
+      background: var(--bg-overlay);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      padding: 7px 10px;
+      box-shadow: var(--shadow-float);
+      max-width: 310px;
+      pointer-events: none;
+    }
+
+    .legend-regime {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 5px;
+      line-height: 1.25;
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 8px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.2;
+      transition: opacity 0.16s ease;
+    }
+
+    .legend-item.is-dimmed {
+      opacity: 0.34;
+    }
+
+    .legend-sep {
+      color: var(--border-strong);
+      font-size: 10px;
+      user-select: none;
+    }
+
+    /* Singular / Edge-Case Badge */
+    .singular-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 12;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-size: 11.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-float);
+      max-width: 340px;
+      pointer-events: none;
+    }
+
+    .singular-badge.is-visible {
+      display: inline-flex;
+    }
+
+    /* WebGL Recovery / Error Banner */
+    .context-banner {
+      position: absolute;
+      inset: auto 16px 68px 16px;
+      z-index: 25;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-float);
+    }
+
+    .context-banner.is-visible {
+      display: flex;
+    }
+
+    /* Desktop-only Collapsible Bottom Viewport Dock */
+    .bottom-dock-wrap {
+      position: absolute;
+      left: 50%;
+      bottom: 12px;
+      transform: translateX(-50%);
+      z-index: 11;
+      max-width: calc(100% - 24px);
+    }
+
+    .bottom-dock {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: var(--bg-overlay);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      box-shadow: var(--shadow-float);
+      flex-wrap: nowrap;
+    }
+
+    .bottom-dock.is-collapsed .dock-content {
+      display: none;
+    }
+
+    .dock-toggle-btn {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .dock-content {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: nowrap;
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dock-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border-hairline);
+      flex-shrink: 0;
+    }
+
+    .dock-slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .dock-slider-wrap input[type="range"] {
+      width: 72px;
+      height: 18px;
+    }
+
+    .dock-slider-wrap input[type="range"]::-webkit-slider-thumb {
+      width: 13px;
+      height: 13px;
+      margin-top: -4px;
+    }
+
+    .dock-slider-wrap input[type="range"]::-moz-range-thumb {
+      width: 13px;
+      height: 13px;
+    }
+
+    /* ==================== MOBILE LAYOUT (< 900px) ==================== */
+    @media (max-width: 899px) {
+      .app-shell {
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+      }
+
+      .topbar {
+        height: 36px;
+        padding: 4px 10px;
+        gap: 6px;
+        flex-wrap: nowrap;
+      }
+
+      .topbar-title {
+        font-size: 14px;
+      }
+
+      .topbar-subtitle,
+      .desktop-only-label {
+        display: none;
+      }
+
+      #themeToggleBtn {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+      }
+
+      #resetViewBtn,
+      #restartNarrativeBtn {
+        height: 28px;
+        padding: 0 9px;
+        font-size: 12px;
+      }
+
+      .workspace {
+        flex-direction: column;
+      }
+
+      .right-panel {
+        order: 1;
+        flex: 1 1 50%;
+        min-height: 0;
+      }
+
+      .bottom-dock-wrap {
+        display: none !important;
+      }
+
+      #leftPanel {
+        order: 2;
+        width: 100%;
+        flex: 0 0 50%;
+        height: 50%;
+        max-height: 50%;
+        border-right: none;
+        border-top: 1px solid var(--border-hairline);
+        padding: 0;
+        gap: 0;
+        overflow: hidden;
+      }
+
+      #leftPanel.is-sheet-collapsed {
+        flex: 0 0 auto;
+        height: auto;
+        max-height: none;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+
+      #leftPanel.is-sheet-collapsed .left-panel-body {
+        display: none;
+      }
+
+      .mobile-sheet-bar {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
+        min-height: 32px;
+        padding: 3px 6px;
+        background: var(--bg-card);
+        border-bottom: 1px solid var(--border-hairline);
+        flex: 0 0 auto;
+        align-items: center;
+      }
+
+      #leftPanel.is-sheet-collapsed .mobile-sheet-bar {
+        border-bottom: none;
+      }
+
+      .mobile-tab-list {
+        display: contents;
+      }
+
+      .mobile-tab-btn,
+      #sheetCollapseBtn {
+        height: 26px;
+        padding: 0 4px;
+        font-size: 12px;
+        font-weight: 600;
+        border-radius: 5px;
+        border: 1px solid var(--border-hairline);
+        background: var(--bg-elevated);
+        color: var(--text-secondary);
+        font-family: inherit;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .mobile-tab-btn.is-active {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: #ffffff;
+      }
+
+      #sheetCollapseBtn {
+        color: var(--text-primary);
+      }
+
+      .left-panel-body {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        padding: 8px 10px calc(12px + env(safe-area-inset-bottom, 0px));
+      }
+
+      /* Mobile tab-to-card visibility strictly via CSS */
+      #leftPanel .panel-section {
+        display: none;
+      }
+
+      #leftPanel[data-active-tab="narrative"] .panel-section[data-mobile-tab="narrative"],
+      #leftPanel[data-active-tab="params"] .panel-section[data-mobile-tab="params"],
+      #leftPanel[data-active-tab="controls"] .panel-section[data-mobile-tab="controls"] {
+        display: block;
+      }
+
+      /* Auto-expand active tab cards and hide desktop chevrons on mobile */
+      #leftPanel .panel-section.is-collapsed .panel-section-body {
+        display: flex;
+      }
+
+      #leftPanel .panel-section.is-collapsed .panel-section-header {
+        border-bottom-color: var(--border-hairline);
+      }
+
+      .section-chevron {
+        display: none;
+      }
+
+      .panel-section-header {
+        pointer-events: none;
+        padding: 8px 10px;
+      }
+
+      /* Hide redundant Lecture Narrative section title on mobile */
+      .panel-section[data-mobile-tab="narrative"] .panel-section-header {
+        display: none;
+      }
+
+      .panel-section-body {
+        padding: 9px 10px;
+      }
+
+      /* Keep mobile narrative Back/Next compact (26px) */
+      .narrative-nav-btns .btn {
+        height: 26px;
+        padding: 0 10px;
+        font-size: 12px;
+      }
+
+      /* Mobile touch targets >= 44x44px for in-sheet buttons */
+      .param-action-row .btn,
+      .sweep-btn,
+      .regime-btn,
+      .tri-btn,
+      #toggleLabelsBtn,
+      #resetOverridesBtn {
+        min-height: 44px;
+        min-width: 44px;
+      }
+
+      .tri-btn {
+        padding: 0 10px;
+        font-size: 12px;
+      }
+
+      /* 26x26 slider thumbs inside 44px hit zone, 16px font-size prevents iOS zoom */
+      input, select {
+        font-size: 16px;
+      }
+
+      input[type="range"] {
+        height: 44px;
+      }
+
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 6px;
+      }
+
+      input[type="range"]::-webkit-slider-thumb {
+        width: 26px;
+        height: 26px;
+        margin-top: -10px;
+      }
+
+      input[type="range"]::-moz-range-track {
+        height: 6px;
+      }
+
+      input[type="range"]::-moz-range-thumb {
+        width: 26px;
+        height: 26px;
+      }
+
+      /* Mobile Legend simplification */
+      .viewport-legend {
+        top: 6px;
+        left: 6px;
+        max-width: 46%;
+        padding: 5px 7px;
+      }
+
+      .legend-regime {
+        font-size: 10.5px;
+        margin-bottom: 3px;
+      }
+
+      .legend-items {
+        gap: 3px 6px;
+      }
+
+      .legend-item {
+        font-size: 10px;
+      }
+
+      .legend-item.is-dimmed,
+      .legend-sep {
+        display: none;
+      }
+
+      /* Mobile Singular Badge as clean bottom banner inside right-panel */
+      .singular-badge {
+        top: auto;
+        right: 8px;
+        left: 8px;
+        bottom: 8px;
+        max-width: none;
+        font-size: 11px;
+        padding: 6px 10px;
+      }
+
+      .context-banner {
+        inset: auto 8px 8px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Ultra-slim Topbar -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <h1 class="topbar-title">Surface Flux</h1>
+        <span class="topbar-subtitle">
+          <span class="math-op">∬</span> <span class="math-vec">F</span> <span class="math-op">·</span> <span class="math-vec">n</span> <span class="math">dS</span>
+          &nbsp;|&nbsp; Local Projection to Global Integral
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <button id="themeToggleBtn" class="btn" type="button" aria-label="Toggle Light or Dark Theme" title="Toggle Theme">
+          <svg id="themeIconSun" class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="themeIconMoon" class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span id="themeToggleLabel" class="desktop-only-label">Light</span>
+        </button>
+        <button id="resetViewBtn" class="btn" type="button" title="Reset Camera View">
+          Reset<span class="desktop-only-label"> View</span>
+        </button>
+        <button id="restartNarrativeBtn" class="btn btn-primary" type="button" title="Restart Lecture Narrative from Step 1">
+          Restart<span class="desktop-only-label"> Narrative</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Single-DOM Left Panel (Sidebar on Desktop, Docked Tabbed Sheet on Mobile) -->
+      <aside id="leftPanel" data-active-tab="narrative" aria-label="Lecture controls and narrative">
+        <!-- Mobile Ultra-thin 4-Column Sheet Strip -->
+        <div class="mobile-sheet-bar">
+          <div class="mobile-tab-list" role="tablist" aria-label="Panel tabs">
+            <button type="button" class="mobile-tab-btn is-active" role="tab" aria-selected="true" data-tab="narrative">Narrative</button>
+            <button type="button" class="mobile-tab-btn" role="tab" aria-selected="false" data-tab="params">Parameters</button>
+            <button type="button" class="mobile-tab-btn" role="tab" aria-selected="false" data-tab="controls">Controls</button>
+          </div>
+          <button type="button" id="sheetCollapseBtn" aria-expanded="true">Collapse</button>
+        </div>
+
+        <div class="left-panel-body">
+          <!-- Card 1: Lecture Narrative (Desktop default expanded) -->
+          <section class="panel-section" data-mobile-tab="narrative" id="cardNarrative">
+            <button type="button" class="panel-section-header" aria-expanded="true">
+              <span class="section-title">Lecture Narrative</span>
+              <svg class="section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="panel-section-body">
+              <div class="narrative-nav-row">
+                <span id="stepCounterBadge" class="step-badge mono">Step 1 of 8</span>
+                <div class="narrative-nav-btns">
+                  <button type="button" id="prevStepBtn" class="btn">Back</button>
+                  <button type="button" id="nextStepBtn" class="btn btn-primary">Next</button>
+                </div>
+              </div>
+              <h2 id="narrativeTitle" class="narrative-title">Flow Crossing a Surface</h2>
+              <p id="narrativeProse" class="narrative-prose"></p>
+              <div id="narrativeVisualCheck" class="narrative-check"></div>
+            </div>
+          </section>
+
+          <!-- Card 2: Interactive Parameters (Desktop default expanded) -->
+          <section class="panel-section" data-mobile-tab="params" id="cardParams">
+            <button type="button" class="panel-section-header" aria-expanded="true">
+              <span class="section-title">Interactive Parameters</span>
+              <svg class="section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="panel-section-body">
+              <div class="param-action-row">
+                <button type="button" id="alignAlongFBtn" class="btn btn-primary">Align View Along <span class="math-vec">F</span></button>
+                <button type="button" id="flipOrientationBtn" class="btn">Flip Orientation (+<span class="math-vec">n</span>)</button>
+              </div>
+
+              <div class="control-group" id="groupProbeU">
+                <div class="control-header">
+                  <label class="control-label" for="sliderProbeU">Probe <span class="math">u</span></label>
+                  <span id="valProbeU" class="control-value mono">0.00</span>
+                </div>
+                <div class="slider-with-play">
+                  <input id="sliderProbeU" type="range" min="-1" max="1" step="0.01" value="0" />
+                  <button type="button" id="glidePlayBtn" class="btn sweep-btn">Glide</button>
+                </div>
+              </div>
+
+              <div class="control-group" id="groupProbeV">
+                <div class="control-header">
+                  <label class="control-label" for="sliderProbeV">Probe <span class="math">v</span></label>
+                  <span id="valProbeV" class="control-value mono">0.00</span>
+                </div>
+                <input id="sliderProbeV" type="range" min="-1" max="1" step="0.01" value="0" />
+              </div>
+
+              <div class="control-group" id="groupTiltAlpha">
+                <div class="control-header">
+                  <label class="control-label" for="sliderTiltAlpha">Plane Tilt <span class="math">α</span></label>
+                  <span id="valTiltAlpha" class="control-value mono">35°</span>
+                </div>
+                <input id="sliderTiltAlpha" type="range" min="0" max="180" step="1" value="35" />
+                <span id="tiltDisabledNote" class="control-note" style="display:none;">Active on Tilted Plane</span>
+              </div>
+
+              <div class="control-group" id="groupGridN">
+                <div class="control-header">
+                  <label class="control-label" for="sliderGridN">Grid Subdivision <span class="math">N</span></label>
+                  <span id="valGridN" class="control-value mono">10 × 10</span>
+                </div>
+                <div class="slider-with-play">
+                  <input id="sliderGridN" type="range" min="4" max="20" step="1" value="10" />
+                  <button type="button" id="refinePlayBtn" class="btn sweep-btn">Refine</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Card 3: Surface & Field Regime (Desktop default collapsed) -->
+          <section class="panel-section is-collapsed" data-mobile-tab="controls" id="cardRegime">
+            <button type="button" class="panel-section-header" aria-expanded="false">
+              <span class="section-title">Surface &amp; Field Regime</span>
+              <svg class="section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="panel-section-body">
+              <div class="regime-grid" id="regimeGrid">
+                <button type="button" class="regime-btn is-active" data-regime="plane-uniform">
+                  <span class="regime-btn-title">Tilted Plane</span>
+                  <span class="regime-btn-sub">Uniform <span class="math-vec">F</span> = (0, 0, 1.5)</span>
+                </button>
+                <button type="button" class="regime-btn" data-regime="paraboloid-uniform">
+                  <span class="regime-btn-title">Paraboloid Cap</span>
+                  <span class="regime-btn-sub">Uniform <span class="math-vec">F</span> = (0, 0, 1.5)</span>
+                </button>
+                <button type="button" class="regime-btn" data-regime="hemisphere-radial">
+                  <span class="regime-btn-title">Hemisphere</span>
+                  <span class="regime-btn-sub">Radial <span class="math-vec">F</span> = (<span class="math">x</span>, <span class="math">y</span>, <span class="math">z</span>)</span>
+                </button>
+                <button type="button" class="regime-btn" data-regime="hemisphere-horizontal">
+                  <span class="regime-btn-title">Hemisphere</span>
+                  <span class="regime-btn-sub">Horizontal <span class="math-vec">F</span> = (1.5, 0, 0)</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Card 4: Visual Overlay Overrides (Desktop default collapsed) -->
+          <section class="panel-section is-collapsed" data-mobile-tab="controls" id="cardOverrides">
+            <button type="button" class="panel-section-header" aria-expanded="false">
+              <span class="section-title">Visual Overlay Overrides</span>
+              <svg class="section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="panel-section-body">
+              <div class="override-row">
+                <span class="override-label">
+                  <span class="swatch-dot" style="background:var(--text-secondary);"></span>
+                  <span>All 3D Text Labels</span>
+                </span>
+                <button type="button" id="toggleLabelsBtn" class="btn btn-active" aria-pressed="true">Labels: On</button>
+              </div>
+              <div class="override-list" id="overrideList"></div>
+              <div class="override-footer">
+                <button type="button" id="resetOverridesBtn" class="btn">Reset Overrides to Auto</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Card 5: Live Flux Readout (Desktop default collapsed) -->
+          <section class="panel-section is-collapsed" data-mobile-tab="controls" id="cardReadout">
+            <button type="button" class="panel-section-header" aria-expanded="false">
+              <span class="section-title">Live Flux Readout</span>
+              <svg class="section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="panel-section-body">
+              <div>
+                <div class="readout-subhead">Local Probe Projection</div>
+                <div class="readout-grid">
+                  <div class="readout-cell">
+                    <span class="readout-k">|<span class="math-vec">F</span>|</span>
+                    <span id="rdFMag" class="readout-v mono">1.500</span>
+                  </div>
+                  <div class="readout-cell">
+                    <span class="readout-k"><span class="math">θ</span> (deg)</span>
+                    <span id="rdTheta" class="readout-v mono">35.0°</span>
+                  </div>
+                  <div class="readout-cell">
+                    <span class="readout-k">cos <span class="math">θ</span></span>
+                    <span id="rdCosTheta" class="readout-v mono">0.819</span>
+                  </div>
+                  <div class="readout-cell">
+                    <span class="readout-k"><span class="math-vec">F</span> · <span class="math-vec">n</span></span>
+                    <span id="rdFDotN" class="readout-v mono c-pos">+1.229</span>
+                  </div>
+                  <div class="readout-cell">
+                    <span class="readout-k">Patch <span class="math-op">Δ</span><span class="math">S</span></span>
+                    <span id="rdDeltaS" class="readout-v mono">0.160</span>
+                  </div>
+                  <div class="readout-cell">
+                    <span class="readout-k">Proj. <span class="math-op">Δ</span><span class="math">S</span> |cos <span class="math">θ</span>|</span>
+                    <span id="rdProjArea" class="readout-v mono">0.131</span>
+                  </div>
+                  <div class="readout-cell span-2">
+                    <span class="readout-k">Local Flux <span class="math-op">ΔΦ</span> = (<span class="math-vec">F</span> · <span class="math-vec">n</span>) <span class="math-op">Δ</span><span class="math">S</span></span>
+                    <span id="rdLocalFlux" class="readout-v mono c-pos">+0.197</span>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div class="readout-subhead">Global Integral (<span id="rdGridLabel" class="mono">10×10</span> Riemann Sum)</div>
+                <div class="readout-grid">
+                  <div class="readout-cell">
+                    <span class="readout-k">Positive <span class="math-op">∑ Φ</span><sub>+</sub></span>
+                    <span id="rdPosFlux" class="readout-v mono c-pos">+4.915</span>
+                  </div>
+                  <div class="readout-cell">
+                    <span class="readout-k">Negative <span class="math-op">∑ Φ</span><sub>−</sub></span>
+                    <span id="rdNegFlux" class="readout-v mono c-neg">0.000</span>
+                  </div>
+                  <div class="readout-cell">
+                    <span class="readout-k">Net Riemann <span class="math-op">∑ Φ</span><sub>ij</sub></span>
+                    <span id="rdNetFlux" class="readout-v mono">+4.915</span>
+                  </div>
+                  <div class="readout-cell">
+                    <span class="readout-k">Exact <span class="math-op">∬</span> <span class="math-vec">F</span>·<span class="math-vec">n</span> <span class="math">dS</span></span>
+                    <span id="rdExactFlux" class="readout-v mono">+4.915</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="balance-bar-wrap">
+                <div class="balance-bar-labels">
+                  <span class="c-neg">Inflow (−)</span>
+                  <span>0</span>
+                  <span class="c-pos">Outflow (+)</span>
+                </div>
+                <div class="balance-track">
+                  <div class="balance-half balance-half-neg">
+                    <div id="balanceFillNeg" class="balance-fill-neg"></div>
+                  </div>
+                  <div class="balance-half balance-half-pos">
+                    <div id="balanceFillPos" class="balance-fill-pos"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </aside>
+
+      <!-- Right Panel: 3D WebGL Viewport -->
+      <section class="right-panel" aria-label="3D Surface Flux Viewport">
+        <div id="canvasHost"></div>
+
+        <!-- Top-Left Orientation Legend -->
+        <div class="viewport-legend" id="viewportLegend">
+          <div id="legendRegimeTitle" class="legend-regime">Tilted Plane | Uniform Field</div>
+          <div class="legend-items" id="legendItems">
+            <span class="legend-item" data-legend="field"><span class="swatch-dot" style="background:var(--col-field);"></span><span class="math-vec">F</span> Field</span>
+            <span class="legend-sep">·</span>
+            <span class="legend-item" data-legend="normal"><span class="swatch-dot" style="background:var(--col-normal);"></span><span class="math-vec">n</span> Normal</span>
+            <span class="legend-sep">·</span>
+            <span class="legend-item" data-legend="pos"><span class="swatch-dot" style="background:var(--col-pos);"></span>+Flux</span>
+            <span class="legend-sep">·</span>
+            <span class="legend-item" data-legend="neg"><span class="swatch-dot" style="background:var(--col-neg);"></span>−Flux</span>
+            <span class="legend-sep">·</span>
+            <span class="legend-item" data-legend="patch"><span class="swatch-dot" style="background:var(--col-patch);"></span><span class="math-op">Δ</span><span class="math">S</span> &amp; <span class="math">θ</span></span>
+            <span class="legend-sep">·</span>
+            <span class="legend-item" data-legend="proj"><span class="swatch-dot" style="background:var(--col-proj);"></span>Proj. Plane</span>
+            <span class="legend-sep">·</span>
+            <span class="legend-item" data-legend="neutral"><span class="swatch-dot" style="background:var(--col-neutral);"></span>Tangent (0)</span>
+          </div>
+        </div>
+
+        <!-- Singular / Edge-Case Warning Pill -->
+        <div id="singularBadge" class="singular-badge" role="status" aria-live="polite">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span id="singularBadgeText">Pole singularity: |r<sub>u</sub> × r<sub>v</sub>| → 0; using analytic outward normal</span>
+        </div>
+
+        <!-- WebGL Context Loss Recovery Banner -->
+        <div id="contextBanner" class="context-banner" role="alert">
+          <span id="contextBannerText">WebGL rendering context was lost. Waiting for GPU recovery…</span>
+          <button type="button" id="contextReloadBtn" class="btn btn-primary">Reload Scene</button>
+        </div>
+
+        <!-- Desktop-Only Collapsible Bottom Viewport Dock -->
+        <div class="bottom-dock-wrap">
+          <div id="bottomDock" class="bottom-dock">
+            <button type="button" id="dockCollapseBtn" class="btn dock-toggle-btn" title="Collapse or Expand Viewport Dock" aria-label="Toggle Viewport Dock" aria-expanded="true">
+              <svg id="dockToggleIcon" class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <div class="dock-content">
+              <div class="dock-group">
+                <button type="button" class="btn" data-cam-preset="iso">Iso</button>
+                <button type="button" class="btn" data-cam-preset="alignF">Align Along <span class="math-vec">F</span></button>
+                <button type="button" class="btn" data-cam-preset="top">Top +<span class="math">z</span></button>
+                <button type="button" class="btn" data-cam-preset="side">Side +<span class="math">y</span></button>
+              </div>
+              <div class="dock-divider"></div>
+              <button type="button" id="dockFlowToggleBtn" class="btn btn-active">Flow: On</button>
+              <div class="dock-divider"></div>
+              <label class="dock-slider-wrap">
+                <span>Vec</span>
+                <input id="dockVecScale" type="range" min="0.30" max="1.10" step="0.02" value="0.62" />
+              </label>
+              <label class="dock-slider-wrap">
+                <span>Surface</span>
+                <input id="dockSurfOpacity" type="range" min="0.10" max="0.90" step="0.02" value="0.44" />
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* =====================================================================
+     * 1. SHARED STATE
+     * ===================================================================== */
+    var SharedState = (function () {
+      var OVERLAY_META = [
+        { key: 'ambientField',    label: 'Ambient Field F',       colorVar: '--col-field' },
+        { key: 'flowParticles',   label: 'RK4 Flow Particles',    colorVar: '--col-field' },
+        { key: 'localPatch',      label: 'Local Patch ΔS',        colorVar: '--col-patch' },
+        { key: 'projectedArea',   label: 'Projected Plane & Rays',colorVar: '--col-proj' },
+        { key: 'unitNormal',      label: 'Unit Normal n',         colorVar: '--col-normal' },
+        { key: 'normalComponent', label: 'Angle Arc θ (F, n)',    colorVar: '--col-patch' },
+        { key: 'riemannGrid',     label: 'N × N Flux Patches',    colorVar: '--col-pos' },
+        { key: 'wireframeGrid',   label: 'Surface u–v Grid',      colorVar: '--col-neutral' }
+      ];
+
+      var state = {
+        theme: 'dark',
+        stepIndex: 0,
+        regimeId: 'plane-uniform',
+        probeU: 0.0,
+        probeV: 0.0,
+        tiltAlphaDeg: 35,
+        gridN: 10,
+        orientationSign: 1,
+        vectorScale: 0.62,
+        surfaceOpacity: 0.44,
+        flowAnimPlaying: true,
+        showLabels: true,
+        autoPlayMode: null, // null | 'probeGlide' | 'gridRefine'
+        riemannDelayRemaining: 0,
+        overrides: {
+          ambientField: 'auto',
+          flowParticles: 'auto',
+          localPatch: 'auto',
+          projectedArea: 'auto',
+          unitNormal: 'auto',
+          normalComponent: 'auto',
+          riemannGrid: 'auto',
+          wireframeGrid: 'auto'
+        },
+        stepOverlays: {
+          ambientField: true,
+          flowParticles: true,
+          localPatch: false,
+          projectedArea: false,
+          unitNormal: false,
+          normalComponent: false,
+          riemannGrid: false,
+          wireframeGrid: true
+        },
+        mobileTab: 'narrative',
+        mobileSheetCollapsed: false,
+        dockCollapsed: false
+      };
+
+      var listeners = [];
+
+      function get() {
+        return state;
+      }
+
+      function getEffectiveOverlays() {
+        var out = {};
+        for (var i = 0; i < OVERLAY_META.length; i++) {
+          var k = OVERLAY_META[i].key;
+          var ov = state.overrides[k];
+          if (ov === 'on') out[k] = true;
+          else if (ov === 'off') out[k] = false;
+          else out[k] = !!state.stepOverlays[k];
+        }
+        return out;
+      }
+
+      function subscribe(fn) {
+        listeners.push(fn);
+      }
+
+      function emit(changeFlags) {
+        for (var i = 0; i < listeners.length; i++) {
+          listeners[i](state, changeFlags || { all: true });
+        }
+      }
+
+      function set(patch, changeFlags) {
+        for (var k in patch) {
+          if (Object.prototype.hasOwnProperty.call(patch, k)) {
+            state[k] = patch[k];
+          }
+        }
+        emit(changeFlags || { all: true });
+      }
+
+      function setOverride(key, mode) {
+        if (state.overrides[key] !== mode) {
+          state.overrides[key] = mode;
+          emit({ overlays: true });
+        }
+      }
+
+      function resetOverrides() {
+        for (var i = 0; i < OVERLAY_META.length; i++) {
+          state.overrides[OVERLAY_META[i].key] = 'auto';
+        }
+        state.showLabels = true;
+        emit({ overlays: true, labels: true });
+      }
+
+      return {
+        OVERLAY_META: OVERLAY_META,
+        get: get,
+        getEffectiveOverlays: getEffectiveOverlays,
+        subscribe: subscribe,
+        set: set,
+        setOverride: setOverride,
+        resetOverrides: resetOverrides,
+        emit: emit
+      };
+    })();
+
+    /* =====================================================================
+     * 2. MATH ENGINE
+     * ===================================================================== */
+    var MathEngine = (function () {
+      var H_DIFF = 1e-4;
+      var SINGULAR_EPS = 1e-6;
+      var NEUTRAL_RATIO = 0.04;
+      var HEMISPHERE_R = 1.5;
+
+      function vAdd(a, b) { return { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z }; }
+      function vSub(a, b) { return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z }; }
+      function vScale(a, s) { return { x: a.x * s, y: a.y * s, z: a.z * s }; }
+      function vDot(a, b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+      function vCross(a, b) {
+        return {
+          x: a.y * b.z - a.z * b.y,
+          y: a.z * b.x - a.x * b.z,
+          z: a.x * b.y - a.y * b.x
+        };
+      }
+      function vLen(a) { return Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z); }
+      function vNorm(a) {
+        var l = vLen(a);
+        return l > 1e-12 ? { x: a.x / l, y: a.y / l, z: a.z / l } : { x: 0, y: 0, z: 1 };
+      }
+
+      var REGIMES = {
+        'plane-uniform': {
+          id: 'plane-uniform',
+          title: 'Tilted Plane | Uniform Field',
+          shortSurface: 'tilted plane',
+          shortField: 'uniform upward field F = (0, 0, 1.5)',
+          usesTilt: true,
+          uMin: -1.0,
+          uMax: 1.0,
+          vMin: -1.0,
+          vMax: 1.0,
+          uStep: 0.01,
+          vStep: 0.01,
+          patchDuDiv: 5.0,
+          patchDvDiv: 5.0,
+          periodicV: false,
+          maxFieldMag: 1.5,
+          camTarget: { x: 0, y: 0, z: 0.0 },
+          camIso: { x: 3.15, y: -3.45, z: 2.35 },
+          surface: function (u, v, params) {
+            var a = (params.tiltAlphaDeg * Math.PI) / 180;
+            return {
+              x: u * Math.cos(a),
+              y: v,
+              z: -u * Math.sin(a)
+            };
+          },
+          analyticUnitNormal: function (u, v, params) {
+            var a = (params.tiltAlphaDeg * Math.PI) / 180;
+            return { x: Math.sin(a), y: 0, z: Math.cos(a) };
+          },
+          field: function () {
+            return { x: 0, y: 0, z: 1.5 };
+          },
+          exactFlux: function (params) {
+            var a = (params.tiltAlphaDeg * Math.PI) / 180;
+            var s = params.orientationSign;
+            var net = s * 6.0 * Math.cos(a);
+            if (Math.abs(net) < 1e-9) net = 0;
+            return {
+              net: net,
+              pos: net > 0 ? net : 0,
+              neg: net < 0 ? net : 0
+            };
+          }
+        },
+        'paraboloid-uniform': {
+          id: 'paraboloid-uniform',
+          title: 'Paraboloid Cap | Uniform Field',
+          shortSurface: 'paraboloid cap',
+          shortField: 'uniform upward field F = (0, 0, 1.5)',
+          usesTilt: false,
+          uMin: -1.2,
+          uMax: 1.2,
+          vMin: -1.2,
+          vMax: 1.2,
+          uStep: 0.01,
+          vStep: 0.01,
+          patchDuDiv: 6.0,
+          patchDvDiv: 6.0,
+          periodicV: false,
+          maxFieldMag: 1.5,
+          camTarget: { x: 0, y: 0, z: 0.65 },
+          camIso: { x: 3.35, y: -3.55, z: 2.65 },
+          surface: function (u, v) {
+            return {
+              x: u,
+              y: v,
+              z: 1.4 - 0.5 * (u * u + v * v)
+            };
+          },
+          analyticUnitNormal: function (u, v) {
+            var inv = 1 / Math.sqrt(1 + u * u + v * v);
+            return { x: u * inv, y: v * inv, z: inv };
+          },
+          field: function () {
+            return { x: 0, y: 0, z: 1.5 };
+          },
+          exactFlux: function (params) {
+            var net = params.orientationSign * 8.64;
+            return {
+              net: net,
+              pos: net > 0 ? net : 0,
+              neg: net < 0 ? net : 0
+            };
+          }
+        },
+        'hemisphere-radial': {
+          id: 'hemisphere-radial',
+          title: 'Hemisphere | Radial Field',
+          shortSurface: 'upper hemisphere',
+          shortField: 'radial field F = (x, y, z)',
+          usesTilt: false,
+          uMin: 0.0,
+          uMax: Math.PI * 0.5,
+          vMin: 0.0,
+          vMax: Math.PI * 2.0,
+          uStep: 0.01,
+          vStep: 0.02,
+          patchDuDiv: 5.0,
+          patchDvDiv: 14.0,
+          periodicV: true,
+          maxFieldMag: HEMISPHERE_R,
+          camTarget: { x: 0, y: 0, z: 0.55 },
+          camIso: { x: 3.55, y: -3.75, z: 2.75 },
+          surface: function (u, v) {
+            var su = Math.sin(u);
+            return {
+              x: HEMISPHERE_R * su * Math.cos(v),
+              y: HEMISPHERE_R * su * Math.sin(v),
+              z: HEMISPHERE_R * Math.cos(u)
+            };
+          },
+          analyticUnitNormal: function (u, v) {
+            var su = Math.sin(u);
+            return {
+              x: su * Math.cos(v),
+              y: su * Math.sin(v),
+              z: Math.cos(u)
+            };
+          },
+          field: function (x, y, z) {
+            return { x: x, y: y, z: z };
+          },
+          exactFlux: function (params) {
+            var net = params.orientationSign * 6.75 * Math.PI;
+            return {
+              net: net,
+              pos: net > 0 ? net : 0,
+              neg: net < 0 ? net : 0
+            };
+          }
+        },
+        'hemisphere-horizontal': {
+          id: 'hemisphere-horizontal',
+          title: 'Hemisphere | Horizontal Uniform Field',
+          shortSurface: 'upper hemisphere',
+          shortField: 'horizontal uniform field F = (1.5, 0, 0)',
+          usesTilt: false,
+          uMin: 0.0,
+          uMax: Math.PI * 0.5,
+          vMin: 0.0,
+          vMax: Math.PI * 2.0,
+          uStep: 0.01,
+          vStep: 0.02,
+          patchDuDiv: 5.0,
+          patchDvDiv: 14.0,
+          periodicV: true,
+          maxFieldMag: 1.5,
+          camTarget: { x: 0, y: 0, z: 0.55 },
+          camIso: { x: 3.55, y: -3.75, z: 2.75 },
+          surface: function (u, v) {
+            var su = Math.sin(u);
+            return {
+              x: HEMISPHERE_R * su * Math.cos(v),
+              y: HEMISPHERE_R * su * Math.sin(v),
+              z: HEMISPHERE_R * Math.cos(u)
+            };
+          },
+          analyticUnitNormal: function (u, v) {
+            var su = Math.sin(u);
+            return {
+              x: su * Math.cos(v),
+              y: su * Math.sin(v),
+              z: Math.cos(u)
+            };
+          },
+          field: function () {
+            return { x: 1.5, y: 0, z: 0 };
+          },
+          exactFlux: function () {
+            var half = 1.6875 * Math.PI;
+            return {
+              net: 0.0,
+              pos: half,
+              neg: -half
+            };
+          }
+        }
+      };
+
+      function getRegime(id) {
+        return REGIMES[id] || REGIMES['plane-uniform'];
+      }
+
+      /* Boundary-safe 2nd-order finite differences */
+      function computePartials(regime, u, v, params) {
+        var h = H_DIFF;
+        var p0 = regime.surface(u, v, params);
+        var ru, rv;
+
+        if (u - h < regime.uMin) {
+          var pu1 = regime.surface(u + h, v, params);
+          var pu2 = regime.surface(u + 2 * h, v, params);
+          ru = {
+            x: (-3 * p0.x + 4 * pu1.x - pu2.x) / (2 * h),
+            y: (-3 * p0.y + 4 * pu1.y - pu2.y) / (2 * h),
+            z: (-3 * p0.z + 4 * pu1.z - pu2.z) / (2 * h)
+          };
+        } else if (u + h > regime.uMax) {
+          var pm1 = regime.surface(u - h, v, params);
+          var pm2 = regime.surface(u - 2 * h, v, params);
+          ru = {
+            x: (3 * p0.x - 4 * pm1.x + pm2.x) / (2 * h),
+            y: (3 * p0.y - 4 * pm1.y + pm2.y) / (2 * h),
+            z: (3 * p0.z - 4 * pm1.z + pm2.z) / (2 * h)
+          };
+        } else {
+          var pup = regime.surface(u + h, v, params);
+          var pum = regime.surface(u - h, v, params);
+          ru = {
+            x: (pup.x - pum.x) / (2 * h),
+            y: (pup.y - pum.y) / (2 * h),
+            z: (pup.z - pum.z) / (2 * h)
+          };
+        }
+
+        if (v - h < regime.vMin) {
+          var pv1 = regime.surface(u, v + h, params);
+          var pv2 = regime.surface(u, v + 2 * h, params);
+          rv = {
+            x: (-3 * p0.x + 4 * pv1.x - pv2.x) / (2 * h),
+            y: (-3 * p0.y + 4 * pv1.y - pv2.y) / (2 * h),
+            z: (-3 * p0.z + 4 * pv1.z - pv2.z) / (2 * h)
+          };
+        } else if (v + h > regime.vMax) {
+          var pvm1 = regime.surface(u, v - h, params);
+          var pvm2 = regime.surface(u, v - 2 * h, params);
+          rv = {
+            x: (3 * p0.x - 4 * pvm1.x + pvm2.x) / (2 * h),
+            y: (3 * p0.y - 4 * pvm1.y + pvm2.y) / (2 * h),
+            z: (3 * p0.z - 4 * pvm1.z + pvm2.z) / (2 * h)
+          };
+        } else {
+          var pvp = regime.surface(u, v + h, params);
+          var pvm = regime.surface(u, v - h, params);
+          rv = {
+            x: (pvp.x - pvm.x) / (2 * h),
+            y: (pvp.y - pvm.y) / (2 * h),
+            z: (pvp.z - pvm.z) / (2 * h)
+          };
+        }
+
+        var cross = vCross(ru, rv);
+        var jacobian = vLen(cross);
+        var isSingular = !Number.isFinite(jacobian) || jacobian < SINGULAR_EPS;
+        var geomUnitNormal;
+
+        if (isSingular) {
+          geomUnitNormal = regime.analyticUnitNormal(u, v, params);
+        } else {
+          geomUnitNormal = vScale(cross, 1 / jacobian);
+        }
+
+        var orientedNormal = vScale(geomUnitNormal, params.orientationSign);
+        return {
+          p: p0,
+          ru: ru,
+          rv: rv,
+          cross: cross,
+          jacobian: jacobian,
+          isSingular: isSingular,
+          geomUnitNormal: geomUnitNormal,
+          normal: orientedNormal
+        };
+      }
+
+      /* Full local probe geometry: patch corners, projected plane, shadow polygon, dot product */
+      function evaluateProbe(state) {
+        var regime = getRegime(state.regimeId);
+        var u = Math.max(regime.uMin, Math.min(regime.uMax, state.probeU));
+        var v = Math.max(regime.vMin, Math.min(regime.vMax, state.probeV));
+        var diff = computePartials(regime, u, v, state);
+        var p = diff.p;
+        var n = diff.normal;
+        var F = regime.field(p.x, p.y, p.z);
+        var fMag = vLen(F);
+        var fHat = fMag > SINGULAR_EPS ? vScale(F, 1 / fMag) : { x: 0, y: 0, z: 1 };
+        var fDotN = vDot(F, n);
+        var cosTheta = fMag > SINGULAR_EPS ? Math.max(-1, Math.min(1, fDotN / fMag)) : 0;
+        var thetaRad = Math.acos(cosTheta);
+        var thetaDeg = (thetaRad * 180) / Math.PI;
+
+        /* Fixed-area orthonormal tangent square ΔS = side² so tilting on curved surfaces
+           visibly foreshortens the projected shadow ΔS |cos θ| instead of cancelling with the Jacobian */
+        var side = 0.40;
+        var t1, t2;
+        if (diff.isSingular || vLen(diff.ru) < SINGULAR_EPS) {
+          t1 = { x: Math.cos(v), y: Math.sin(v), z: 0 };
+          t2 = { x: -Math.sin(v), y: Math.cos(v), z: 0 };
+        } else {
+          t1 = vNorm(diff.ru);
+          t2 = vNorm(vCross(diff.geomUnitNormal, t1));
+        }
+        var halfE1 = vScale(t1, 0.5 * side);
+        var halfE2 = vScale(t2, 0.5 * side);
+        var deltaS = side * side;
+
+        var corners = [
+          vSub(vSub(p, halfE1), halfE2),
+          vSub(vAdd(p, halfE1), halfE2),
+          vAdd(vAdd(p, halfE1), halfE2),
+          vAdd(vSub(p, halfE1), halfE2)
+        ];
+
+        var projOffset = 0.65;
+        var projCenter = vAdd(p, vScale(fHat, projOffset));
+        var projCorners = [];
+        for (var i = 0; i < 4; i++) {
+          var rel = vSub(corners[i], p);
+          var distAlongF = projOffset - vDot(rel, fHat);
+          projCorners.push(vAdd(corners[i], vScale(fHat, distAlongF)));
+        }
+
+        /* Orthonormal frame on the projected plane perpendicular to fHat */
+        var refUp = Math.abs(fHat.z) < 0.9 ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 };
+        var planeU = vNorm(vCross(refUp, fHat));
+        var planeV = vNorm(vCross(fHat, planeU));
+
+        var projArea = deltaS * Math.abs(cosTheta);
+        var localFlux = fDotN * deltaS;
+        var fluxSignClass = 'neutral';
+        if (fMag > SINGULAR_EPS) {
+          if (fDotN > NEUTRAL_RATIO * fMag) fluxSignClass = 'pos';
+          else if (fDotN < -NEUTRAL_RATIO * fMag) fluxSignClass = 'neg';
+        }
+
+        return {
+          regime: regime,
+          u: u,
+          v: v,
+          p: p,
+          ru: diff.ru,
+          rv: diff.rv,
+          geomUnitNormal: diff.geomUnitNormal,
+          normal: n,
+          F: F,
+          fMag: fMag,
+          fHat: fHat,
+          fDotN: fDotN,
+          normalComp: vScale(n, fDotN),
+          cosTheta: cosTheta,
+          thetaRad: thetaRad,
+          thetaDeg: thetaDeg,
+          deltaS: deltaS,
+          projArea: projArea,
+          localFlux: localFlux,
+          fluxSignClass: fluxSignClass,
+          corners: corners,
+          projCenter: projCenter,
+          projCorners: projCorners,
+          planeU: planeU,
+          planeV: planeV,
+          isSingular: diff.isSingular,
+          singularMessage: diff.isSingular
+            ? 'Pole singularity: |r_u × r_v| → 0; using analytic outward normal'
+            : ''
+        };
+      }
+
+      /* Sign-colored N x N Riemann micro-patch summation */
+      function computeRiemannGrid(state) {
+        var regime = getRegime(state.regimeId);
+        var N = Math.max(4, Math.min(20, Math.round(state.gridN)));
+        var du = (regime.uMax - regime.uMin) / N;
+        var dv = (regime.vMax - regime.vMin) / N;
+        var cells = [];
+        var posFlux = 0;
+        var negFlux = 0;
+        var netFlux = 0;
+
+        for (var i = 0; i < N; i++) {
+          var ui = regime.uMin + (i + 0.5) * du;
+          for (var j = 0; j < N; j++) {
+            /* On periodic hemispheres, align midpoints with j * dv so v = pi/2, 3pi/2 hit the x=0 meridian cleanly */
+            var vj = regime.periodicV
+              ? (regime.vMin + j * dv)
+              : (regime.vMin + (j + 0.5) * dv);
+
+            var diff = computePartials(regime, ui, vj, state);
+            var p = diff.p;
+            var F = regime.field(p.x, p.y, p.z);
+            var fMag = vLen(F);
+            var fDotN = vDot(F, diff.normal);
+            var dS = diff.jacobian * du * dv;
+            var phi = fDotN * dS;
+
+            if (phi > 0) posFlux += phi;
+            else if (phi < 0) negFlux += phi;
+            netFlux += phi;
+
+            var signClass = 'neutral';
+            if (fMag > SINGULAR_EPS) {
+              if (fDotN > NEUTRAL_RATIO * fMag) signClass = 'pos';
+              else if (fDotN < -NEUTRAL_RATIO * fMag) signClass = 'neg';
+            }
+
+            var intensity = Math.min(1, Math.abs(fDotN) / Math.max(regime.maxFieldMag, 1e-6));
+            var inset = 0.46;
+            var he1 = vScale(diff.ru, inset * du);
+            var he2 = vScale(diff.rv, inset * dv);
+            var lift = vScale(diff.geomUnitNormal, 0.01);
+            var cBase = vAdd(p, lift);
+
+            cells.push({
+              p: p,
+              corners: [
+                vSub(vSub(cBase, he1), he2),
+                vSub(vAdd(cBase, he1), he2),
+                vAdd(vAdd(cBase, he1), he2),
+                vAdd(vSub(cBase, he1), he2)
+              ],
+              signClass: signClass,
+              intensity: intensity,
+              phi: phi
+            });
+          }
+        }
+
+        if (Math.abs(netFlux) < 1e-9) netFlux = 0;
+        var exact = regime.exactFlux(state);
+
+        return {
+          N: N,
+          cells: cells,
+          posFlux: posFlux,
+          negFlux: negFlux,
+          netFlux: netFlux,
+          exact: exact
+        };
+      }
+
+      /* 4th-Order Runge-Kutta (RK4) step for flow particles */
+      function rk4Step(pos, fieldFn, dt) {
+        var k1 = fieldFn(pos.x, pos.y, pos.z);
+        var k2 = fieldFn(pos.x + 0.5 * dt * k1.x, pos.y + 0.5 * dt * k1.y, pos.z + 0.5 * dt * k1.z);
+        var k3 = fieldFn(pos.x + 0.5 * dt * k2.x, pos.y + 0.5 * dt * k2.y, pos.z + 0.5 * dt * k2.z);
+        var k4 = fieldFn(pos.x + dt * k3.x, pos.y + dt * k3.y, pos.z + dt * k3.z);
+        return {
+          x: pos.x + (dt / 6) * (k1.x + 2 * k2.x + 2 * k3.x + k4.x),
+          y: pos.y + (dt / 6) * (k1.y + 2 * k2.y + 2 * k3.y + k4.y),
+          z: pos.z + (dt / 6) * (k1.z + 2 * k2.z + 2 * k3.z + k4.z)
+        };
+      }
+
+      return {
+        REGIMES: REGIMES,
+        getRegime: getRegime,
+        computePartials: computePartials,
+        evaluateProbe: evaluateProbe,
+        computeRiemannGrid: computeRiemannGrid,
+        rk4Step: rk4Step,
+        vAdd: vAdd,
+        vSub: vSub,
+        vScale: vScale,
+        vDot: vDot,
+        vCross: vCross,
+        vLen: vLen,
+        vNorm: vNorm
+      };
+    })();
+
+    /* =====================================================================
+     * 3. NARRATIVE STORYBOARD (8-Step Deterministic Arc)
+     * ===================================================================== */
+    var NarrativeStoryboard = (function () {
+      var STEPS = [
+        {
+          id: 1,
+          title: 'Flow Crossing a Surface',
+          regimeId: 'plane-uniform',
+          defaults: { probeU: 0, probeV: 0, tiltAlphaDeg: 35, gridN: 10, orientationSign: 1, cameraPreset: 'iso' },
+          overlays: {
+            ambientField: true,
+            flowParticles: true,
+            localPatch: false,
+            projectedArea: false,
+            unitNormal: false,
+            normalComponent: false,
+            riemannGrid: false,
+            wireframeGrid: true
+          },
+          autoPlayMode: null,
+          prose: 'Flux measures the net rate at which a vector field streams across a surface, just like wind passing through a tilted window frame. Here, the <span class="c-field">blue field <span class="math-vec">F</span></span> rises uniformly along +<span class="math">z</span> while meeting the tilted plane at an oblique angle. Because the surface tilts away from the flow, less fluid threads through it than if it sat flat.',
+          visualCheck: '<strong>Visual check:</strong> Notice the uniform <span class="c-field">blue arrows</span> and streaming particles rising straight along +<span class="math">z</span> while slicing obliquely across the tilted plane.'
+        },
+        {
+          id: 2,
+          title: 'What the Flow Actually Sees',
+          regimeId: 'plane-uniform',
+          defaults: { probeU: 0, probeV: 0, tiltAlphaDeg: 35, gridN: 10, orientationSign: 1, cameraPreset: 'iso' },
+          overlays: {
+            ambientField: true,
+            flowParticles: true,
+            localPatch: true,
+            projectedArea: true,
+            unitNormal: false,
+            normalComponent: false,
+            riemannGrid: false,
+            wireframeGrid: true
+          },
+          autoPlayMode: null,
+          prose: 'Surface area alone does not tell us how much flow crosses a patch. Looking straight along the <span class="c-field">blue flow direction</span>, the tilted <span class="c-patch">amber patch <span class="math-op">Δ</span><span class="math">S</span></span> appears foreshortened, presenting only its smaller <span class="c-pos">green perpendicular cross-section</span> of area <span class="math-op">Δ</span><span class="math">S</span> cos <span class="math">θ</span> on the <span class="c-proj">indigo reference plane</span>.',
+          visualCheck: '<strong>Visual check:</strong> Click <em>Align View Along F</em> to look down the stream and watch the <span class="c-patch">amber patch</span> line up directly with its smaller <span class="c-pos">green shadow</span> on the <span class="c-proj">indigo plane</span>.'
+        },
+        {
+          id: 3,
+          title: 'From Foreshortened Area to Dot Product',
+          regimeId: 'plane-uniform',
+          defaults: { probeU: 0, probeV: 0, tiltAlphaDeg: 35, gridN: 10, orientationSign: 1, cameraPreset: 'iso' },
+          overlays: {
+            ambientField: true,
+            flowParticles: false,
+            localPatch: true,
+            projectedArea: true,
+            unitNormal: true,
+            normalComponent: true,
+            riemannGrid: false,
+            wireframeGrid: true
+          },
+          autoPlayMode: null,
+          prose: 'Introduce the <span class="c-normal">red unit normal <span class="math-vec">n</span></span> to encode the patch’s tilt through the <span class="c-patch">amber angle <span class="math">θ</span></span> between <span class="math-vec">F</span> and <span class="math-vec">n</span>. Regrouping speed |<span class="math-vec">F</span>| times the <span class="c-pos">green projected area</span> <span class="math-op">Δ</span><span class="math">S</span> cos <span class="math">θ</span> yields (|<span class="math-vec">F</span>| cos <span class="math">θ</span>) <span class="math-op">Δ</span><span class="math">S</span> = (<span class="math-vec">F</span> · <span class="math-vec">n</span>) <span class="math-op">Δ</span><span class="math">S</span>, capturing the exact normal flux crossing the patch.',
+          visualCheck: '<strong>Visual check:</strong> Drag the Plane Tilt <span class="math">α</span> slider and watch the <span class="c-patch">amber angle <span class="math">θ</span></span> between <span class="c-field"><span class="math-vec">F</span></span> and <span class="c-normal"><span class="math-vec">n</span></span> widen as the <span class="c-pos">green projected shadow</span> shrinks.'
+        },
+        {
+          id: 4,
+          title: 'Zero Flux from Tangency',
+          regimeId: 'plane-uniform',
+          defaults: { probeU: 0, probeV: 0, tiltAlphaDeg: 90, gridN: 10, orientationSign: 1, cameraPreset: 'iso' },
+          overlays: {
+            ambientField: true,
+            flowParticles: true,
+            localPatch: true,
+            projectedArea: true,
+            unitNormal: true,
+            normalComponent: true,
+            riemannGrid: false,
+            wireframeGrid: true
+          },
+          autoPlayMode: null,
+          prose: 'Strong flow does not guarantee nonzero flux. Tilting the plane to 90° makes the <span class="c-field">blue field</span> graze strictly parallel to the surface, collapsing its perpendicular cross-section to a razor-thin line of zero width. Because <span class="math">θ</span> = 90° between <span class="math-vec">F</span> and <span class="c-normal"><span class="math-vec">n</span></span>, we get <span class="math-vec">F</span> · <span class="math-vec">n</span> = 0 everywhere.',
+          visualCheck: '<strong>Visual check:</strong> Confirm the <span class="c-patch">amber right-angle marker</span> (<span class="math">θ</span> = 90°) between <span class="c-field"><span class="math-vec">F</span></span> and <span class="c-normal"><span class="math-vec">n</span></span> and see the collapsed shadow on the <span class="c-proj">indigo plane</span> shrink to zero area.'
+        },
+        {
+          id: 5,
+          title: 'Orientation and the Sign of Flux',
+          regimeId: 'plane-uniform',
+          defaults: { probeU: 0, probeV: 0, tiltAlphaDeg: 35, gridN: 10, orientationSign: -1, cameraPreset: 'iso' },
+          overlays: {
+            ambientField: true,
+            flowParticles: true,
+            localPatch: true,
+            projectedArea: true,
+            unitNormal: true,
+            normalComponent: true,
+            riemannGrid: false,
+            wireframeGrid: true
+          },
+          autoPlayMode: null,
+          prose: 'Flux is a signed quantity that depends on choosing a positive side of the surface. Flipping the <span class="c-normal">red normal</span> from <span class="math-vec">n</span> to −<span class="math-vec">n</span> leaves the physical plane and upward <span class="c-field">blue flow</span> untouched, yet makes <span class="math">θ</span> obtuse so cos <span class="math">θ</span> turns negative and the projected cross-section switches from green to <span class="c-neg">red</span>.',
+          visualCheck: '<strong>Visual check:</strong> Toggle <em>Flip Orientation</em> back and forth and watch the sign of <span class="math-vec">F</span> · <span class="math-vec">n</span> and the <span class="c-neg">red</span>/<span class="c-pos">green</span> shadow color invert while the <span class="c-field">blue flow</span> never moves.'
+        },
+        {
+          id: 6,
+          title: 'Curvature Tilts the Normal',
+          regimeId: 'paraboloid-uniform',
+          defaults: { probeU: 0, probeV: 0, tiltAlphaDeg: 35, gridN: 10, orientationSign: 1, cameraPreset: 'iso' },
+          overlays: {
+            ambientField: true,
+            flowParticles: false,
+            localPatch: true,
+            projectedArea: true,
+            unitNormal: true,
+            normalComponent: true,
+            riemannGrid: false,
+            wireframeGrid: true
+          },
+          autoPlayMode: 'probeGlide',
+          prose: 'Curved surfaces cannot be computed in a single multiplication because the orientation shifts from point to point. Even with the same uniform upward <span class="c-field">blue field <span class="math-vec">F</span></span>, the <span class="c-normal">red normal <span class="math-vec">n</span></span> tilts outward as the <span class="c-patch">amber patch</span> glides from the flat apex toward the steeper rim, shrinking <span class="math-vec">F</span> · <span class="math-vec">n</span> and the <span class="c-pos">green projected cross-section</span>.',
+          visualCheck: '<strong>Visual check:</strong> Watch the <span class="c-patch">amber angle <span class="math">θ</span></span> widen and the <span class="c-pos">green projected shadow</span> on the <span class="c-proj">indigo plane</span> shrink as the probe glides down the paraboloid flank.'
+        },
+        {
+          id: 7,
+          title: 'Summing Patches into a Surface Integral',
+          regimeId: 'hemisphere-radial',
+          defaults: { probeU: 0.78, probeV: 0.4, tiltAlphaDeg: 35, gridN: 4, orientationSign: 1, cameraPreset: 'iso' },
+          overlays: {
+            ambientField: true,
+            flowParticles: false,
+            localPatch: false,
+            projectedArea: false,
+            unitNormal: true,
+            normalComponent: false,
+            riemannGrid: true,
+            wireframeGrid: true
+          },
+          autoPlayMode: 'gridRefine',
+          riemannDelaySec: 3.0,
+          prose: 'To move from one local patch to the whole surface, chop the hemisphere into <span class="math">N</span> × <span class="math">N</span> flat micro-patches, evaluate (<span class="math-vec">F</span> · <span class="math-vec">n</span>) <span class="math-op">Δ</span><span class="math">S</span> on each, and let <span class="math">N</span> grow to converge to <span class="math-op">∬</span> <span class="math-vec">F</span> · <span class="math-vec">n</span> <span class="math">dS</span>. In the radial field <span class="math-vec">F</span> = <span class="math-vec">r</span>, the flow aligns with the outward <span class="c-normal">red normal</span> everywhere, producing uniform <span class="c-pos">green outflow</span>.',
+          visualCheck: '<strong>Visual check:</strong> Watch the <span class="c-pos">green micro-patches</span> hug the hemisphere more tightly as <span class="math">N</span> grows and compare the Riemann Sum against the exact value 6.75<span class="math">π</span> ≈ 21.21 in Live Flux Readout.'
+        },
+        {
+          id: 8,
+          title: 'Zero Net Flux from Cancellation',
+          regimeId: 'hemisphere-horizontal',
+          defaults: { probeU: 0.9, probeV: 0.0, tiltAlphaDeg: 35, gridN: 12, orientationSign: 1, cameraPreset: 'iso' },
+          overlays: {
+            ambientField: true,
+            flowParticles: true,
+            localPatch: false,
+            projectedArea: false,
+            unitNormal: false,
+            normalComponent: false,
+            riemannGrid: true,
+            wireframeGrid: true
+          },
+          autoPlayMode: null,
+          prose: 'Net flux can vanish even when flow pierces the surface almost everywhere. Here, a uniform horizontal <span class="c-field">blue field <span class="math-vec">F</span> = (1.5, 0, 0)</span> rushes through the hemisphere, creating <span class="c-neg">red negative inflow</span> on the <span class="math">x</span> &lt; 0 side, <span class="c-neutral">neutral tangent flow</span> along <span class="math">x</span> = 0, and equal <span class="c-pos">green positive outflow</span> on <span class="math">x</span> &gt; 0 so the total cancels to zero.',
+          visualCheck: '<strong>Visual check:</strong> Inspect the Positive, Negative, and Net Flux bars in Live Flux Readout (or orbit around the hemisphere) to verify exact inflow–outflow symmetry.'
+        }
+      ];
+
+      function getStep(index) {
+        return STEPS[Math.max(0, Math.min(STEPS.length - 1, index))];
+      }
+
+      function getCount() {
+        return STEPS.length;
+      }
+
+      function getAdaptiveCopy(step, activeRegimeId) {
+        if (activeRegimeId === step.regimeId) {
+          return { prose: step.prose, visualCheck: step.visualCheck };
+        }
+        var reg = MathEngine.getRegime(activeRegimeId);
+        return {
+          prose: step.prose + ' <br><span style="color:var(--text-muted);font-size:12px;">(Currently exploring the <strong>' + reg.title + '</strong> with the ' + reg.shortField + '.)</span>',
+          visualCheck: step.visualCheck
+        };
+      }
+
+      return {
+        STEPS: STEPS,
+        getStep: getStep,
+        getCount: getCount,
+        getAdaptiveCopy: getAdaptiveCopy
+      };
+    })();
+
+    /* =====================================================================
+     * 4. THREE.JS RENDERER ENGINE (Coalesced On-Demand, Z-Up Right-Handed)
+     * ===================================================================== */
+    var Renderer = (function () {
+      var hostEl = null;
+      var renderer = null;
+      var scene = null;
+      var camera = null;
+      var controls = null;
+      var isSoftwareGL = false;
+      var contextLost = false;
+      var initialized = false;
+
+      /* Scene groups */
+      var axesGroup = null;
+      var axisLabels = [];
+      var surfaceMesh = null;
+      var surfaceBorderLine = null;
+      var wireframeLines = null;
+      var ambientGroup = null;
+      var riemannGroup = null;
+      var probeGroup = null;
+      var particlesLine = null;
+
+      /* Reusable probe sub-objects */
+      var probeDot = null;
+      var arrowF = null;
+      var arrowN = null;
+      var localPatchMesh = null;
+      var localPatchBorder = null;
+      var projPlaneMesh = null;
+      var projPlaneBorder = null;
+      var projPlaneCross = null;
+      var projShadowMesh = null;
+      var projShadowBorder = null;
+      var projRaysLines = null;
+      var angleArcLine = null;
+      var angleSectorMesh = null;
+      var rightAngleTick = null;
+
+      /* Billboard sprites */
+      var spriteCache = {};
+      var labelSprites = {};
+
+      /* Lights */
+      var ambLight = null;
+      var hemiLight = null;
+      var dirLight1 = null;
+      var dirLight2 = null;
+
+      /* RK4 Flow Particle System */
+      var PARTICLE_COUNT = 112;
+      var particles = [];
+      var particlePositions = new Float32Array(PARTICLE_COUNT * 2 * 3);
+      var particleColors = new Float32Array(PARTICLE_COUNT * 2 * 3);
+      var particleGeo = null;
+      var particleMat = null;
+
+      /* Loop / Animation scheduling */
+      var rafId = null;
+      var inTick = false;
+      var updatingControls = false;
+      var isDragging = false;
+      var lastFrameTime = 0;
+      var singleRenderQueued = false;
+      var resizeRafId = null;
+      var cameraAnim = null;
+      var controlsSettling = false;
+      var lastCamPos = null;
+      var lastCamTarget = null;
+      var _pHeadCol = null;
+      var _pTailCol = null;
+      var _instMat = null;
+      var _instPos = null;
+      var _instScale = null;
+      var _zeroMat = null;
+      var ambientInstData = null;
+
+      /* AutoPlay state */
+      var autoPlayClock = 0;
+      var refineTimer = 0;
+
+      /* Theme color palettes for Three.js */
+      var PALETTES = {
+        dark: {
+          bg: 0x0b0f19,
+          field: 0x1d6bff,
+          normal: 0xff3b3b,
+          pos: 0x16c64f,
+          neg: 0xff3b3b,
+          patch: 0xfbbf24,
+          neutral: 0x94a3b8,
+          proj: 0x6366f1,
+          surface: 0x3b82f6,
+          surfaceBorder: 0x64748b,
+          wireframe: 0x94a3b8,
+          axis: 0x94a3b8,
+          gridMain: 0x334155,
+          gridSub: 0x1e293b,
+          pillBg: 'rgba(15, 23, 42, 0.90)',
+          pillText: '#f8fafc',
+          hexField: '#60a5fa',
+          hexNormal: '#ff6b6b',
+          hexPos: '#4ade80',
+          hexPatch: '#fbbf24',
+          hexProj: '#a5b4fc',
+          hexAxis: '#cbd5e1'
+        },
+        light: {
+          bg: 0xf4f7fb,
+          field: 0x0044dd,
+          normal: 0xe60000,
+          pos: 0x008a1e,
+          neg: 0xe60000,
+          patch: 0xd97706,
+          neutral: 0x64748b,
+          proj: 0x4338ca,
+          surface: 0x2563eb,
+          surfaceBorder: 0x475569,
+          wireframe: 0x475569,
+          axis: 0x475569,
+          gridMain: 0x94a3b8,
+          gridSub: 0xcbd5e1,
+          pillBg: 'rgba(255, 255, 255, 0.92)',
+          pillText: '#0f172a',
+          hexField: '#0044dd',
+          hexNormal: '#e60000',
+          hexPos: '#008a1e',
+          hexPatch: '#b45309',
+          hexProj: '#4338ca',
+          hexAxis: '#334155'
+        }
+      };
+
+      function getPal() {
+        return PALETTES[SharedState.get().theme] || PALETTES.dark;
+      }
+
+      /* Dispose helper */
+      function clearGroup(group) {
+        if (!group) return;
+        while (group.children.length > 0) {
+          var ch = group.children[0];
+          group.remove(ch);
+          if (ch.traverse) {
+            ch.traverse(function (node) {
+              if (node.geometry && !node.userData.sharedGeo) node.geometry.dispose();
+              if (node.material && !node.userData.sharedMat) {
+                if (Array.isArray(node.material)) {
+                  for (var i = 0; i < node.material.length; i++) node.material[i].dispose();
+                } else {
+                  node.material.dispose();
+                }
+              }
+            });
+          }
+        }
+      }
+
+      /* Billboarded high-contrast canvas sprite label */
+      function createLabelTexture(text, borderHex, theme) {
+        var key = theme + '|' + borderHex + '|' + text;
+        if (spriteCache[key]) return spriteCache[key];
+
+        var pal = PALETTES[theme] || PALETTES.dark;
+        var canvas = document.createElement('canvas');
+        var ctx = canvas.getContext('2d');
+        var fontSize = 36;
+        var fontStr = '700 ' + fontSize + 'px "STIX Two Text", "Plus Jakarta Sans", Georgia, serif';
+        ctx.font = fontStr;
+        var metrics = ctx.measureText(text);
+        var padX = 22;
+        var padY = 14;
+        var w = Math.ceil(metrics.width + padX * 2);
+        var h = Math.ceil(fontSize + padY * 2);
+        canvas.width = w;
+        canvas.height = h;
+
+        ctx.font = fontStr;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        var r = 14;
+        ctx.beginPath();
+        ctx.moveTo(r, 2);
+        ctx.lineTo(w - r, 2);
+        ctx.quadraticCurveTo(w - 2, 2, w - 2, r);
+        ctx.lineTo(w - 2, h - r);
+        ctx.quadraticCurveTo(w - 2, h - 2, w - r, h - 2);
+        ctx.lineTo(r, h - 2);
+        ctx.quadraticCurveTo(2, h - 2, 2, h - r);
+        ctx.lineTo(2, r);
+        ctx.quadraticCurveTo(2, 2, r, 2);
+        ctx.closePath();
+
+        ctx.fillStyle = pal.pillBg;
+        ctx.fill();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = borderHex;
+        ctx.stroke();
+
+        ctx.fillStyle = borderHex;
+        ctx.fillText(text, w / 2, h / 2 + 1);
+
+        var tex = new THREE.CanvasTexture(canvas);
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.needsUpdate = true;
+        var entry = { tex: tex, aspect: w / h };
+        spriteCache[key] = entry;
+        return entry;
+      }
+
+      function makeSpriteLabel(text, borderHex, heightWorld) {
+        var entry = createLabelTexture(text, borderHex, SharedState.get().theme);
+        var mat = new THREE.SpriteMaterial({
+          map: entry.tex,
+          transparent: true,
+          depthTest: false,
+          depthWrite: false
+        });
+        var sp = new THREE.Sprite(mat);
+        sp.renderOrder = 999;
+        sp.scale.set(heightWorld * entry.aspect, heightWorld, 1);
+        return sp;
+      }
+
+      function updateSpriteLabel(sprite, text, borderHex, heightWorld) {
+        var entry = createLabelTexture(text, borderHex, SharedState.get().theme);
+        sprite.material.map = entry.tex;
+        sprite.material.needsUpdate = true;
+        sprite.scale.set(heightWorld * entry.aspect, heightWorld, 1);
+      }
+
+      /* Solid 3D Arrow with zero minimum-length clamping floor */
+      var unitCylGeo = null;
+      var unitConeGeo = null;
+
+      function createArrow3D(colorHex, shaftRadius, headRadius) {
+        if (!unitCylGeo) {
+          unitCylGeo = new THREE.CylinderGeometry(1, 1, 1, 14);
+          unitCylGeo.translate(0, 0.5, 0);
+        }
+        if (!unitConeGeo) {
+          unitConeGeo = new THREE.ConeGeometry(1, 1, 16);
+          unitConeGeo.translate(0, 0.5, 0);
+        }
+        var group = new THREE.Group();
+        var mat = new THREE.MeshStandardMaterial({
+          color: colorHex,
+          roughness: 0.35,
+          metalness: 0.12
+        });
+        var shaft = new THREE.Mesh(unitCylGeo, mat);
+        shaft.userData.sharedGeo = true;
+        var head = new THREE.Mesh(unitConeGeo, mat);
+        head.userData.sharedGeo = true;
+        group.add(shaft);
+        group.add(head);
+        group.userData = {
+          shaft: shaft,
+          head: head,
+          mat: mat,
+          shaftRadius: shaftRadius || 0.022,
+          headRadius: headRadius || 0.058
+        };
+        return group;
+      }
+
+      var _upY = null;
+      var _tmpDir = null;
+      var _tmpQuat = null;
+
+      function setArrow3D(arrow, origin, vec, colorHex) {
+        var len = Math.sqrt(vec.x * vec.x + vec.y * vec.y + vec.z * vec.z);
+        if (!Number.isFinite(len) || len < 1e-4) {
+          arrow.visible = false;
+          return;
+        }
+        arrow.visible = true;
+        arrow.userData.mat.color.setHex(colorHex);
+        arrow.position.set(origin.x, origin.y, origin.z);
+
+        _tmpDir.set(vec.x / len, vec.y / len, vec.z / len);
+        _tmpQuat.setFromUnitVectors(_upY, _tmpDir);
+        arrow.quaternion.copy(_tmpQuat);
+
+        var maxHeadLen = Math.min(0.20, len * 0.48);
+        var headLen = maxHeadLen;
+        var headRatio = Math.min(1, headLen / 0.16);
+        var hRad = arrow.userData.headRadius * headRatio;
+        var sRad = arrow.userData.shaftRadius * Math.min(1, len / 0.12);
+        var shaftLen = Math.max(0, len - headLen);
+
+        arrow.userData.shaft.visible = shaftLen > 1e-5;
+        arrow.userData.shaft.scale.set(sRad, shaftLen, sRad);
+        arrow.userData.head.position.set(0, shaftLen, 0);
+        arrow.userData.head.scale.set(hRad, headLen, hRad);
+      }
+
+      /* Build Right-Handed Coordinate Axes */
+      function buildAxesAndGrid() {
+        clearGroup(axesGroup);
+        axisLabels = [];
+        var pal = getPal();
+        var showLabels = SharedState.get().showLabels;
+
+        var axisDefs = [
+          { from: [-2.1, 0, 0], to: [2.15, 0, 0], label: 'x', lPos: [2.35, 0, 0] },
+          { from: [0, -2.1, 0], to: [0, 2.15, 0], label: 'y', lPos: [0, 2.35, 0] },
+          { from: [0, 0, -1.2], to: [0, 0, 2.15], label: 'z', lPos: [0, 0, 2.35] }
+        ];
+
+        var lineMat = new THREE.LineBasicMaterial({
+          color: pal.axis,
+          transparent: true,
+          opacity: 0.72
+        });
+
+        var coneGeo = new THREE.ConeGeometry(0.045, 0.14, 12);
+        var coneMat = new THREE.MeshBasicMaterial({ color: pal.axis });
+
+        for (var i = 0; i < axisDefs.length; i++) {
+          var d = axisDefs[i];
+          var g = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(d.from[0], d.from[1], d.from[2]),
+            new THREE.Vector3(d.to[0], d.to[1], d.to[2])
+          ]);
+          axesGroup.add(new THREE.Line(g, lineMat));
+
+          var cone = new THREE.Mesh(coneGeo, coneMat);
+          cone.position.set(d.to[0], d.to[1], d.to[2]);
+          if (d.label === 'x') cone.rotation.z = -Math.PI / 2;
+          else if (d.label === 'z') cone.rotation.x = Math.PI / 2;
+          axesGroup.add(cone);
+
+          var sp = makeSpriteLabel(d.label, pal.hexAxis, 0.24);
+          sp.position.set(d.lPos[0], d.lPos[1], d.lPos[2]);
+          sp.visible = showLabels;
+          axesGroup.add(sp);
+          axisLabels.push(sp);
+        }
+      }
+
+      /* Build Smooth Parametric Surface + Wireframe u-v Grid */
+      function rebuildSurfaceAndWireframe() {
+        var st = SharedState.get();
+        var pal = getPal();
+        var regime = MathEngine.getRegime(st.regimeId);
+        var eff = SharedState.getEffectiveOverlays();
+
+        if (surfaceMesh) {
+          scene.remove(surfaceMesh);
+          surfaceMesh.geometry.dispose();
+          surfaceMesh.material.dispose();
+          surfaceMesh = null;
+        }
+        if (surfaceBorderLine) {
+          scene.remove(surfaceBorderLine);
+          surfaceBorderLine.geometry.dispose();
+          surfaceBorderLine.material.dispose();
+          surfaceBorderLine = null;
+        }
+        if (wireframeLines) {
+          scene.remove(wireframeLines);
+          wireframeLines.geometry.dispose();
+          wireframeLines.material.dispose();
+          wireframeLines = null;
+        }
+
+        var segU = 44;
+        var segV = 44;
+        var positions = [];
+        var indices = [];
+        var i, j, u, v, p;
+
+        for (i = 0; i <= segU; i++) {
+          u = regime.uMin + (i / segU) * (regime.uMax - regime.uMin);
+          for (j = 0; j <= segV; j++) {
+            v = regime.vMin + (j / segV) * (regime.vMax - regime.vMin);
+            p = regime.surface(u, v, st);
+            positions.push(p.x, p.y, p.z);
+          }
+        }
+
+        for (i = 0; i < segU; i++) {
+          for (j = 0; j < segV; j++) {
+            var a = i * (segV + 1) + j;
+            var b = (i + 1) * (segV + 1) + j;
+            var c = (i + 1) * (segV + 1) + (j + 1);
+            var d = i * (segV + 1) + (j + 1);
+            indices.push(a, b, d);
+            indices.push(b, c, d);
+          }
+        }
+
+        var surfGeo = new THREE.BufferGeometry();
+        surfGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        surfGeo.setIndex(indices);
+        surfGeo.computeVertexNormals();
+
+        var baseOpacity = eff.riemannGrid
+          ? Math.min(st.surfaceOpacity, 0.22)
+          : st.surfaceOpacity;
+
+        var surfMat = new THREE.MeshStandardMaterial({
+          color: pal.surface,
+          transparent: true,
+          opacity: baseOpacity,
+          roughness: 0.42,
+          metalness: 0.08,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+
+        surfaceMesh = new THREE.Mesh(surfGeo, surfMat);
+        surfaceMesh.renderOrder = 1;
+        scene.add(surfaceMesh);
+
+        /* Crisp surface rim border */
+        var rimPts = [];
+        if (regime.periodicV) {
+          for (j = 0; j <= 72; j++) {
+            v = regime.vMin + (j / 72) * (regime.vMax - regime.vMin);
+            p = regime.surface(regime.uMax, v, st);
+            rimPts.push(new THREE.Vector3(p.x, p.y, p.z));
+          }
+        } else {
+          for (i = 0; i <= 32; i++) {
+            u = regime.uMin + (i / 32) * (regime.uMax - regime.uMin);
+            p = regime.surface(u, regime.vMin, st);
+            rimPts.push(new THREE.Vector3(p.x, p.y, p.z));
+          }
+          for (j = 1; j <= 32; j++) {
+            v = regime.vMin + (j / 32) * (regime.vMax - regime.vMin);
+            p = regime.surface(regime.uMax, v, st);
+            rimPts.push(new THREE.Vector3(p.x, p.y, p.z));
+          }
+          for (i = 31; i >= 0; i--) {
+            u = regime.uMin + (i / 32) * (regime.uMax - regime.uMin);
+            p = regime.surface(u, regime.vMax, st);
+            rimPts.push(new THREE.Vector3(p.x, p.y, p.z));
+          }
+          for (j = 31; j >= 0; j--) {
+            v = regime.vMin + (j / 32) * (regime.vMax - regime.vMin);
+            p = regime.surface(regime.uMin, v, st);
+            rimPts.push(new THREE.Vector3(p.x, p.y, p.z));
+          }
+        }
+
+        var rimGeo = new THREE.BufferGeometry().setFromPoints(rimPts);
+        var rimMat = new THREE.LineBasicMaterial({
+          color: pal.surfaceBorder,
+          transparent: true,
+          opacity: 0.72
+        });
+        surfaceBorderLine = new THREE.Line(rimGeo, rimMat);
+        scene.add(surfaceBorderLine);
+
+        /* Clean u-v parameter curve wireframe */
+        var wireVerts = [];
+        var uLines = regime.periodicV ? 8 : 10;
+        var vLines = regime.periodicV ? 16 : 10;
+        var samples = 36;
+        var k, s, p1, p2;
+
+        for (k = 0; k <= uLines; k++) {
+          u = regime.uMin + (k / uLines) * (regime.uMax - regime.uMin);
+          for (s = 0; s < samples; s++) {
+            var v1 = regime.vMin + (s / samples) * (regime.vMax - regime.vMin);
+            var v2 = regime.vMin + ((s + 1) / samples) * (regime.vMax - regime.vMin);
+            p1 = regime.surface(u, v1, st);
+            p2 = regime.surface(u, v2, st);
+            wireVerts.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+          }
+        }
+        for (k = 0; k <= vLines; k++) {
+          v = regime.vMin + (k / vLines) * (regime.vMax - regime.vMin);
+          for (s = 0; s < samples; s++) {
+            var u1 = regime.uMin + (s / samples) * (regime.uMax - regime.uMin);
+            var u2 = regime.uMin + ((s + 1) / samples) * (regime.uMax - regime.uMin);
+            p1 = regime.surface(u1, v, st);
+            p2 = regime.surface(u2, v, st);
+            wireVerts.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z);
+          }
+        }
+
+        var wGeo = new THREE.BufferGeometry();
+        wGeo.setAttribute('position', new THREE.Float32BufferAttribute(wireVerts, 3));
+        var wMat = new THREE.LineBasicMaterial({
+          color: pal.wireframe,
+          transparent: true,
+          opacity: st.theme === 'dark' ? 0.32 : 0.34
+        });
+        wireframeLines = new THREE.LineSegments(wGeo, wMat);
+        wireframeLines.visible = eff.wireframeGrid;
+        scene.add(wireframeLines);
+      }
+
+      /* Build Ambient 3D Vector Field Arrows (2 InstancedMesh draw calls total) */
+      function rebuildAmbientField(probeData) {
+        clearGroup(ambientGroup);
+        ambientInstData = null;
+        var st = SharedState.get();
+        var eff = SharedState.getEffectiveOverlays();
+        ambientGroup.visible = eff.ambientField;
+        if (!eff.ambientField) return;
+
+        var pal = getPal();
+        var regime = MathEngine.getRegime(st.regimeId);
+        var sVec = st.vectorScale * 0.42;
+        var pts = [];
+
+        if (st.regimeId === 'hemisphere-radial') {
+          var radii = [0.75, 1.5];
+          for (var rIdx = 0; rIdx < radii.length; rIdx++) {
+            var R = radii[rIdx];
+            var phis = [0.42, 0.98, 1.42];
+            for (var pi = 0; pi < phis.length; pi++) {
+              var count = pi === 0 ? 5 : (pi === 1 ? 8 : 10);
+              for (var ti = 0; ti < count; ti++) {
+                var th = (ti / count) * Math.PI * 2 + pi * 0.3;
+                pts.push({
+                  x: R * Math.sin(phis[pi]) * Math.cos(th),
+                  y: R * Math.sin(phis[pi]) * Math.sin(th),
+                  z: R * Math.cos(phis[pi])
+                });
+              }
+            }
+          }
+        } else {
+          var xs = [-1.45, -0.5, 0.5, 1.45];
+          var ys = [-1.45, -0.5, 0.5, 1.45];
+          var zs = st.regimeId === 'plane-uniform' ? [-0.65, 0.15, 0.95] : [0.05, 0.78, 1.48];
+          for (var xi = 0; xi < xs.length; xi++) {
+            for (var yi = 0; yi < ys.length; yi++) {
+              for (var zi = 0; zi < zs.length; zi++) {
+                pts.push({ x: xs[xi], y: ys[yi], z: zs[zi] });
+              }
+            }
+          }
+        }
+
+        if (!unitCylGeo) {
+          unitCylGeo = new THREE.CylinderGeometry(1, 1, 1, 12);
+          unitCylGeo.translate(0, 0.5, 0);
+        }
+        if (!unitConeGeo) {
+          unitConeGeo = new THREE.ConeGeometry(1, 1, 14);
+          unitConeGeo.translate(0, 0.5, 0);
+        }
+
+        var countAll = pts.length;
+        var sharedMat = new THREE.MeshStandardMaterial({
+          color: pal.field,
+          roughness: 0.35,
+          metalness: 0.12,
+          transparent: true,
+          opacity: 0.72
+        });
+
+        var shaftMesh = new THREE.InstancedMesh(unitCylGeo, sharedMat, countAll);
+        shaftMesh.userData.sharedGeo = true;
+        var headMesh = new THREE.InstancedMesh(unitConeGeo, sharedMat, countAll);
+        headMesh.userData.sharedGeo = true;
+        headMesh.userData.sharedMat = true;
+
+        var shaftMatrices = new Array(countAll);
+        var headMatrices = new Array(countAll);
+
+        for (var k = 0; k < countAll; k++) {
+          var pt = pts[k];
+          var F = regime.field(pt.x, pt.y, pt.z);
+          var vx = F.x * sVec, vy = F.y * sVec, vz = F.z * sVec;
+          var len = Math.sqrt(vx * vx + vy * vy + vz * vz);
+          if (!Number.isFinite(len) || len < 1e-4) {
+            shaftMatrices[k] = _zeroMat.clone();
+            headMatrices[k] = _zeroMat.clone();
+          } else {
+            _tmpDir.set(vx / len, vy / len, vz / len);
+            _tmpQuat.setFromUnitVectors(_upY, _tmpDir);
+            var headLen = Math.min(0.20, len * 0.48);
+            var headRatio = Math.min(1, headLen / 0.16);
+            var hRad = 0.032 * headRatio;
+            var sRad = 0.011 * Math.min(1, len / 0.12);
+            var shaftLen = Math.max(0, len - headLen);
+
+            if (shaftLen > 1e-5) {
+              _instPos.set(pt.x, pt.y, pt.z);
+              _instScale.set(sRad, shaftLen, sRad);
+              _instMat.compose(_instPos, _tmpQuat, _instScale);
+              shaftMatrices[k] = _instMat.clone();
+            } else {
+              shaftMatrices[k] = _zeroMat.clone();
+            }
+
+            _instPos.set(
+              pt.x + _tmpDir.x * shaftLen,
+              pt.y + _tmpDir.y * shaftLen,
+              pt.z + _tmpDir.z * shaftLen
+            );
+            _instScale.set(hRad, headLen, hRad);
+            _instMat.compose(_instPos, _tmpQuat, _instScale);
+            headMatrices[k] = _instMat.clone();
+          }
+          shaftMesh.setMatrixAt(k, shaftMatrices[k]);
+          headMesh.setMatrixAt(k, headMatrices[k]);
+        }
+
+        shaftMesh.instanceMatrix.needsUpdate = true;
+        headMesh.instanceMatrix.needsUpdate = true;
+        ambientGroup.add(shaftMesh, headMesh);
+        ambientInstData = {
+          pts: pts,
+          shaftMesh: shaftMesh,
+          headMesh: headMesh,
+          shaftMatrices: shaftMatrices,
+          headMatrices: headMatrices
+        };
+        cullAmbientNearProbe(probeData);
+      }
+
+      function cullAmbientNearProbe(probeData) {
+        if (!ambientInstData) return;
+        var eff = SharedState.getEffectiveOverlays();
+        var showProbeF = eff.localPatch || eff.projectedArea || eff.unitNormal || eff.normalComponent;
+        var pts = ambientInstData.pts;
+        var shaftMesh = ambientInstData.shaftMesh;
+        var headMesh = ambientInstData.headMesh;
+        for (var i = 0; i < pts.length; i++) {
+          var pt = pts[i];
+          var visible = true;
+          if (showProbeF && probeData) {
+            var dx = pt.x - probeData.p.x;
+            var dy = pt.y - probeData.p.y;
+            var dz = pt.z - probeData.p.z;
+            visible = (dx * dx + dy * dy + dz * dz) >= 0.22;
+          }
+          shaftMesh.setMatrixAt(i, visible ? ambientInstData.shaftMatrices[i] : _zeroMat);
+          headMesh.setMatrixAt(i, visible ? ambientInstData.headMatrices[i] : _zeroMat);
+        }
+        shaftMesh.instanceMatrix.needsUpdate = true;
+        headMesh.instanceMatrix.needsUpdate = true;
+      }
+
+      /* Build Sign-Colored N x N Riemann Micro-Patches */
+      function rebuildRiemannPatches(riemannData) {
+        clearGroup(riemannGroup);
+        var eff = SharedState.getEffectiveOverlays();
+        riemannGroup.visible = eff.riemannGrid;
+        if (!eff.riemannGrid || !riemannData) return;
+
+        var pal = getPal();
+        var isDark = SharedState.get().theme === 'dark';
+        var cells = riemannData.cells;
+
+        var posArr = [];
+        var colArr = [];
+        var edgePosArr = [];
+        var cPos = new THREE.Color(pal.pos);
+        var cNeg = new THREE.Color(pal.neg);
+        var cNeut = new THREE.Color(isDark ? 0x8b7e66 : 0x948973);
+        var cBaseDark = new THREE.Color(isDark ? 0x1e293b : 0xe2e8f0);
+        var tmpCol = new THREE.Color();
+
+        for (var i = 0; i < cells.length; i++) {
+          var cell = cells[i];
+          var cs = cell.corners;
+
+          if (cell.signClass === 'pos') {
+            tmpCol.copy(cBaseDark).lerp(cPos, 0.35 + 0.65 * cell.intensity);
+          } else if (cell.signClass === 'neg') {
+            tmpCol.copy(cBaseDark).lerp(cNeg, 0.35 + 0.65 * cell.intensity);
+          } else {
+            tmpCol.copy(cNeut);
+          }
+
+          /* 2 triangles per quad: (0,1,2) and (0,2,3) */
+          var tris = [cs[0], cs[1], cs[2], cs[0], cs[2], cs[3]];
+          for (var t = 0; t < 6; t++) {
+            posArr.push(tris[t].x, tris[t].y, tris[t].z);
+            colArr.push(tmpCol.r, tmpCol.g, tmpCol.b);
+          }
+
+          /* Crisp micro-patch perimeter edges */
+          var edges = [cs[0], cs[1], cs[1], cs[2], cs[2], cs[3], cs[3], cs[0]];
+          for (var e = 0; e < 8; e++) {
+            edgePosArr.push(edges[e].x, edges[e].y, edges[e].z);
+          }
+        }
+
+        var geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(colArr, 3));
+        geo.computeVertexNormals();
+
+        var mat = new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          transparent: true,
+          opacity: isDark ? 0.78 : 0.74,
+          roughness: 0.45,
+          metalness: 0.05,
+          side: THREE.DoubleSide
+        });
+
+        var mesh = new THREE.Mesh(geo, mat);
+        mesh.renderOrder = 3;
+        riemannGroup.add(mesh);
+
+        var eGeo = new THREE.BufferGeometry();
+        eGeo.setAttribute('position', new THREE.Float32BufferAttribute(edgePosArr, 3));
+        var eMat = new THREE.LineBasicMaterial({
+          color: isDark ? 0x0f172a : 0x334155,
+          transparent: true,
+          opacity: isDark ? 0.65 : 0.45
+        });
+        var eLines = new THREE.LineSegments(eGeo, eMat);
+        eLines.renderOrder = 4;
+        riemannGroup.add(eLines);
+      }
+
+      /* Initialize reusable Probe & Projection objects */
+      function initProbeObjects() {
+        var pal = getPal();
+
+        probeDot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.042, 16, 16),
+          new THREE.MeshStandardMaterial({ color: pal.patch, roughness: 0.3 })
+        );
+        probeGroup.add(probeDot);
+
+        arrowF = createArrow3D(pal.field, 0.022, 0.056);
+        arrowN = createArrow3D(pal.normal, 0.022, 0.058);
+        probeGroup.add(arrowF, arrowN);
+
+        /* Amber local patch ΔS */
+        localPatchMesh = new THREE.Mesh(
+          new THREE.BufferGeometry(),
+          new THREE.MeshBasicMaterial({
+            color: pal.patch,
+            transparent: true,
+            opacity: 0.46,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          })
+        );
+        localPatchMesh.renderOrder = 5;
+        localPatchBorder = new THREE.LineLoop(
+          new THREE.BufferGeometry(),
+          new THREE.LineBasicMaterial({ color: pal.patch })
+        );
+        localPatchBorder.renderOrder = 6;
+        probeGroup.add(localPatchMesh, localPatchBorder);
+
+        /* Indigo perpendicular projection plane */
+        projPlaneMesh = new THREE.Mesh(
+          new THREE.BufferGeometry(),
+          new THREE.MeshBasicMaterial({
+            color: pal.proj,
+            transparent: true,
+            opacity: 0.16,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          })
+        );
+        projPlaneMesh.renderOrder = 4;
+        projPlaneBorder = new THREE.LineLoop(
+          new THREE.BufferGeometry(),
+          new THREE.LineBasicMaterial({ color: pal.proj, transparent: true, opacity: 0.85 })
+        );
+        projPlaneCross = new THREE.LineSegments(
+          new THREE.BufferGeometry(),
+          new THREE.LineBasicMaterial({ color: pal.proj, transparent: true, opacity: 0.32 })
+        );
+        probeGroup.add(projPlaneMesh, projPlaneBorder, projPlaneCross);
+
+        /* Projected shadow polygon ΔS |cos θ| */
+        projShadowMesh = new THREE.Mesh(
+          new THREE.BufferGeometry(),
+          new THREE.MeshBasicMaterial({
+            color: pal.pos,
+            transparent: true,
+            opacity: 0.62,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          })
+        );
+        projShadowMesh.renderOrder = 7;
+        projShadowBorder = new THREE.LineLoop(
+          new THREE.BufferGeometry(),
+          new THREE.LineBasicMaterial({ color: pal.pos })
+        );
+        projShadowBorder.renderOrder = 8;
+        probeGroup.add(projShadowMesh, projShadowBorder);
+
+        /* 4 dashed projection rays parallel to F */
+        projRaysLines = new THREE.LineSegments(
+          new THREE.BufferGeometry(),
+          new THREE.LineDashedMaterial({
+            color: pal.proj,
+            dashSize: 0.06,
+            gapSize: 0.045,
+            transparent: true,
+            opacity: 0.82
+          })
+        );
+        probeGroup.add(projRaysLines);
+
+        /* Amber angle arc θ + sector + right-angle glyph */
+        angleArcLine = new THREE.Line(
+          new THREE.BufferGeometry(),
+          new THREE.LineBasicMaterial({ color: pal.patch })
+        );
+        angleSectorMesh = new THREE.Mesh(
+          new THREE.BufferGeometry(),
+          new THREE.MeshBasicMaterial({
+            color: pal.patch,
+            transparent: true,
+            opacity: 0.22,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          })
+        );
+        rightAngleTick = new THREE.Line(
+          new THREE.BufferGeometry(),
+          new THREE.LineBasicMaterial({ color: pal.patch })
+        );
+        probeGroup.add(angleArcLine, angleSectorMesh, rightAngleTick);
+
+        /* Billboarded 3D Labels */
+        labelSprites.F = makeSpriteLabel('F', pal.hexField, 0.23);
+        labelSprites.n = makeSpriteLabel('n', pal.hexNormal, 0.23);
+        labelSprites.dS = makeSpriteLabel('ΔS', pal.hexPatch, 0.21);
+        labelSprites.proj = makeSpriteLabel('ΔS cos θ', pal.hexPos, 0.21);
+        labelSprites.theta = makeSpriteLabel('θ', pal.hexPatch, 0.20);
+
+        probeGroup.add(
+          labelSprites.F,
+          labelSprites.n,
+          labelSprites.dS,
+          labelSprites.proj,
+          labelSprites.theta
+        );
+      }
+
+      function setQuadGeometry(mesh, borderLoop, corners) {
+        var pos = new Float32Array([
+          corners[0].x, corners[0].y, corners[0].z,
+          corners[1].x, corners[1].y, corners[1].z,
+          corners[2].x, corners[2].y, corners[2].z,
+          corners[0].x, corners[0].y, corners[0].z,
+          corners[2].x, corners[2].y, corners[2].z,
+          corners[3].x, corners[3].y, corners[3].z
+        ]);
+        mesh.geometry.dispose();
+        mesh.geometry = new THREE.BufferGeometry();
+        mesh.geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+
+        if (borderLoop) {
+          var bpos = new Float32Array([
+            corners[0].x, corners[0].y, corners[0].z,
+            corners[1].x, corners[1].y, corners[1].z,
+            corners[2].x, corners[2].y, corners[2].z,
+            corners[3].x, corners[3].y, corners[3].z
+          ]);
+          borderLoop.geometry.dispose();
+          borderLoop.geometry = new THREE.BufferGeometry();
+          borderLoop.geometry.setAttribute('position', new THREE.BufferAttribute(bpos, 3));
+        }
+      }
+
+      /* Update Local Probe, Arrows, Patch, Projection Plane, Angle Arc */
+      function updateProbeVisuals(probeData) {
+        if (!probeData) return;
+        var st = SharedState.get();
+        var pal = getPal();
+        var eff = SharedState.getEffectiveOverlays();
+        var sVec = st.vectorScale;
+
+        var showLabels = st.showLabels;
+        var showAnyProbe = eff.localPatch || eff.projectedArea || eff.unitNormal || eff.normalComponent;
+        probeDot.visible = showAnyProbe;
+        probeDot.position.set(probeData.p.x, probeData.p.y, probeData.p.z);
+        probeDot.material.color.setHex(pal.patch);
+
+        /* 1:1 Vector Geometry */
+        var p = probeData.p;
+        var fScaled = MathEngine.vScale(probeData.F, sVec);
+        var nScaled = MathEngine.vScale(probeData.normal, sVec);
+
+        /* Local F arrow */
+        if (showAnyProbe && probeData.fMag > 1e-4) {
+          setArrow3D(arrowF, p, fScaled, pal.field);
+          labelSprites.F.visible = showLabels;
+          if (showLabels) {
+            updateSpriteLabel(labelSprites.F, 'F', pal.hexField, 0.23);
+            var fTip = MathEngine.vAdd(p, fScaled);
+            labelSprites.F.position.set(
+              fTip.x + 0.14 * probeData.fHat.x,
+              fTip.y + 0.14 * probeData.fHat.y,
+              fTip.z + 0.14 * probeData.fHat.z + 0.06
+            );
+          }
+        } else {
+          arrowF.visible = false;
+          labelSprites.F.visible = false;
+        }
+
+        /* Red Unit Normal n */
+        if (eff.unitNormal) {
+          setArrow3D(arrowN, p, nScaled, pal.normal);
+          labelSprites.n.visible = showLabels;
+          if (showLabels) {
+            var nLabel = st.orientationSign > 0 ? 'n' : '−n';
+            updateSpriteLabel(labelSprites.n, nLabel, pal.hexNormal, 0.23);
+            var nTip = MathEngine.vAdd(p, nScaled);
+            labelSprites.n.position.set(
+              nTip.x + 0.16 * probeData.normal.x,
+              nTip.y + 0.16 * probeData.normal.y,
+              nTip.z + 0.16 * probeData.normal.z
+            );
+          }
+        } else {
+          arrowN.visible = false;
+          labelSprites.n.visible = false;
+        }
+
+        /* Orthonormal in-plane direction for angle arc θ */
+        var lateralVec = MathEngine.vSub(probeData.fHat, MathEngine.vScale(probeData.normal, MathEngine.vDot(probeData.fHat, probeData.normal)));
+        var latLen = MathEngine.vLen(lateralVec);
+        var latDir = latLen > 1e-4
+          ? MathEngine.vScale(lateralVec, 1 / latLen)
+          : MathEngine.vNorm(MathEngine.vCross(probeData.normal, Math.abs(probeData.normal.z) < 0.9 ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 }));
+
+        /* Amber Angle Arc θ between F and n */
+        if (eff.normalComponent && probeData.fMag > 1e-4 && probeData.thetaRad > 0.02) {
+          var u1 = probeData.normal;
+          var u2 = latDir;
+          var rArc = Math.min(0.32, sVec * 0.48);
+          var segs = 28;
+          var arcPts = [];
+          var sectorVerts = [];
+          for (var a = 0; a <= segs; a++) {
+            var ang = (a / segs) * probeData.thetaRad;
+            var ptArc = MathEngine.vAdd(
+              p,
+              MathEngine.vAdd(
+                MathEngine.vScale(u1, rArc * Math.cos(ang)),
+                MathEngine.vScale(u2, rArc * Math.sin(ang))
+              )
+            );
+            arcPts.push(new THREE.Vector3(ptArc.x, ptArc.y, ptArc.z));
+            if (a > 0) {
+              var prev = arcPts[a - 1];
+              sectorVerts.push(p.x, p.y, p.z, prev.x, prev.y, prev.z, ptArc.x, ptArc.y, ptArc.z);
+            }
+          }
+          angleArcLine.geometry.dispose();
+          angleArcLine.geometry = new THREE.BufferGeometry().setFromPoints(arcPts);
+          angleArcLine.material.color.setHex(pal.patch);
+          angleArcLine.visible = true;
+
+          angleSectorMesh.geometry.dispose();
+          angleSectorMesh.geometry = new THREE.BufferGeometry();
+          angleSectorMesh.geometry.setAttribute('position', new THREE.Float32BufferAttribute(sectorVerts, 3));
+          angleSectorMesh.material.color.setHex(pal.patch);
+          angleSectorMesh.visible = true;
+
+          /* Right-angle square marker when θ ≈ 90° */
+          if (Math.abs(probeData.thetaRad - Math.PI / 2) < 0.03) {
+            var sq = rArc * 0.52;
+            var q1 = MathEngine.vAdd(p, MathEngine.vScale(u1, sq));
+            var q2 = MathEngine.vAdd(q1, MathEngine.vScale(u2, sq));
+            var q3 = MathEngine.vAdd(p, MathEngine.vScale(u2, sq));
+            rightAngleTick.geometry.dispose();
+            rightAngleTick.geometry = new THREE.BufferGeometry().setFromPoints([
+              new THREE.Vector3(q1.x, q1.y, q1.z),
+              new THREE.Vector3(q2.x, q2.y, q2.z),
+              new THREE.Vector3(q3.x, q3.y, q3.z)
+            ]);
+            rightAngleTick.material.color.setHex(pal.patch);
+            rightAngleTick.visible = true;
+          } else {
+            rightAngleTick.visible = false;
+          }
+
+          var midAng = probeData.thetaRad * 0.5;
+          var lPt = MathEngine.vAdd(
+            p,
+            MathEngine.vAdd(
+              MathEngine.vScale(u1, (rArc + 0.13) * Math.cos(midAng)),
+              MathEngine.vScale(u2, (rArc + 0.13) * Math.sin(midAng))
+            )
+          );
+          labelSprites.theta.visible = showLabels;
+          if (showLabels) {
+            updateSpriteLabel(labelSprites.theta, 'θ', pal.hexPatch, 0.19);
+            labelSprites.theta.position.set(lPt.x, lPt.y, lPt.z);
+          }
+        } else {
+          angleArcLine.visible = false;
+          angleSectorMesh.visible = false;
+          rightAngleTick.visible = false;
+          labelSprites.theta.visible = false;
+        }
+
+        /* Amber Local Surface Area Patch ΔS */
+        if (eff.localPatch) {
+          var liftN = MathEngine.vScale(probeData.geomUnitNormal, 0.012);
+          var liftedCorners = [];
+          for (var c = 0; c < 4; c++) {
+            liftedCorners.push(MathEngine.vAdd(probeData.corners[c], liftN));
+          }
+          setQuadGeometry(localPatchMesh, localPatchBorder, liftedCorners);
+          localPatchMesh.material.color.setHex(pal.patch);
+          localPatchBorder.material.color.setHex(pal.patch);
+          localPatchMesh.visible = true;
+          localPatchBorder.visible = true;
+
+          labelSprites.dS.visible = showLabels;
+          if (showLabels) {
+            updateSpriteLabel(labelSprites.dS, 'ΔS', pal.hexPatch, 0.21);
+            var lc = liftedCorners[2];
+            labelSprites.dS.position.set(lc.x + 0.06, lc.y + 0.06, lc.z + 0.06);
+          }
+        } else {
+          localPatchMesh.visible = false;
+          localPatchBorder.visible = false;
+          labelSprites.dS.visible = false;
+        }
+
+        /* Indigo Projected Cross-Section Plane, Rays & Sign-Colored Shadow Polygon */
+        if (eff.projectedArea && probeData.fMag > 1e-4) {
+          var pc = probeData.projCenter;
+          var pu = probeData.planeU;
+          var pv = probeData.planeV;
+          var halfW = 0.56;
+          var planeCorners = [
+            MathEngine.vAdd(pc, MathEngine.vAdd(MathEngine.vScale(pu, -halfW), MathEngine.vScale(pv, -halfW))),
+            MathEngine.vAdd(pc, MathEngine.vAdd(MathEngine.vScale(pu,  halfW), MathEngine.vScale(pv, -halfW))),
+            MathEngine.vAdd(pc, MathEngine.vAdd(MathEngine.vScale(pu,  halfW), MathEngine.vScale(pv,  halfW))),
+            MathEngine.vAdd(pc, MathEngine.vAdd(MathEngine.vScale(pu, -halfW), MathEngine.vScale(pv,  halfW)))
+          ];
+          setQuadGeometry(projPlaneMesh, projPlaneBorder, planeCorners);
+          projPlaneMesh.material.color.setHex(pal.proj);
+          projPlaneBorder.material.color.setHex(pal.proj);
+          projPlaneMesh.visible = true;
+          projPlaneBorder.visible = true;
+
+          /* Subtle center crosshair on indigo plane */
+          var ch1 = MathEngine.vAdd(pc, MathEngine.vScale(pu, -halfW));
+          var ch2 = MathEngine.vAdd(pc, MathEngine.vScale(pu,  halfW));
+          var ch3 = MathEngine.vAdd(pc, MathEngine.vScale(pv, -halfW));
+          var ch4 = MathEngine.vAdd(pc, MathEngine.vScale(pv,  halfW));
+          projPlaneCross.geometry.dispose();
+          projPlaneCross.geometry = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(ch1.x, ch1.y, ch1.z),
+            new THREE.Vector3(ch2.x, ch2.y, ch2.z),
+            new THREE.Vector3(ch3.x, ch3.y, ch3.z),
+            new THREE.Vector3(ch4.x, ch4.y, ch4.z)
+          ]);
+          projPlaneCross.material.color.setHex(pal.proj);
+          projPlaneCross.visible = true;
+
+          /* Shadow polygon offset slightly upstream from plane to prevent z-fighting */
+          var sOff = MathEngine.vScale(probeData.fHat, -0.005);
+          var shadowCorners = [];
+          for (var sc = 0; sc < 4; sc++) {
+            shadowCorners.push(MathEngine.vAdd(probeData.projCorners[sc], sOff));
+          }
+          setQuadGeometry(projShadowMesh, projShadowBorder, shadowCorners);
+
+          var shadowColor = pal.neutral;
+          var shadowHex = pal.hexAxis;
+          if (probeData.fluxSignClass === 'pos') {
+            shadowColor = pal.pos;
+            shadowHex = pal.hexPos;
+          } else if (probeData.fluxSignClass === 'neg') {
+            shadowColor = pal.neg;
+            shadowHex = pal.hexNormal;
+          }
+          projShadowMesh.material.color.setHex(shadowColor);
+          projShadowBorder.material.color.setHex(shadowColor);
+          projShadowMesh.visible = probeData.projArea > 1e-4;
+          projShadowBorder.visible = true;
+
+          /* 4 dashed projection rays from patch corners to projected corners */
+          var rayPts = [];
+          for (var rk = 0; rk < 4; rk++) {
+            var aPt = probeData.corners[rk];
+            var bPt = probeData.projCorners[rk];
+            rayPts.push(new THREE.Vector3(aPt.x, aPt.y, aPt.z));
+            rayPts.push(new THREE.Vector3(bPt.x, bPt.y, bPt.z));
+          }
+          projRaysLines.geometry.dispose();
+          projRaysLines.geometry = new THREE.BufferGeometry().setFromPoints(rayPts);
+          projRaysLines.material.color.setHex(pal.proj);
+          projRaysLines.computeLineDistances();
+          projRaysLines.visible = true;
+
+          labelSprites.proj.visible = showLabels;
+          if (showLabels) {
+            var projLabelText = probeData.fluxSignClass === 'neg'
+              ? '−ΔS |cos θ|'
+              : (probeData.fluxSignClass === 'neutral' ? 'ΔS cos θ = 0' : 'ΔS cos θ');
+            updateSpriteLabel(labelSprites.proj, projLabelText, shadowHex, 0.20);
+            var lp = planeCorners[2];
+            labelSprites.proj.position.set(lp.x, lp.y, lp.z + 0.08);
+          }
+        } else {
+          projPlaneMesh.visible = false;
+          projPlaneBorder.visible = false;
+          projPlaneCross.visible = false;
+          projShadowMesh.visible = false;
+          projShadowBorder.visible = false;
+          projRaysLines.visible = false;
+          labelSprites.proj.visible = false;
+        }
+      }
+
+      /* RK4 Flow Particles */
+      function spawnParticle(regimeId, randomFill) {
+        var x, y, z;
+        if (regimeId === 'hemisphere-radial') {
+          var r = randomFill ? (0.35 + Math.random() * 1.55) : (0.30 + Math.random() * 0.45);
+          var cosPhi = Math.random(); // upper hemisphere bias
+          var sinPhi = Math.sqrt(Math.max(0, 1 - cosPhi * cosPhi));
+          var th = Math.random() * Math.PI * 2;
+          x = r * sinPhi * Math.cos(th);
+          y = r * sinPhi * Math.sin(th);
+          z = r * cosPhi;
+        } else if (regimeId === 'hemisphere-horizontal') {
+          x = randomFill ? (-2.1 + Math.random() * 4.2) : (-2.15 + Math.random() * 0.35);
+          y = -1.75 + Math.random() * 3.5;
+          z = -0.1 + Math.random() * 1.85;
+        } else {
+          x = -1.65 + Math.random() * 3.3;
+          y = -1.65 + Math.random() * 3.3;
+          z = randomFill ? (-1.2 + Math.random() * 3.1) : (-1.25 + Math.random() * 0.35);
+        }
+        return {
+          pos: { x: x, y: y, z: z },
+          age: randomFill ? Math.random() * 1.6 : 0,
+          maxAge: 1.5 + Math.random() * 1.4
+        };
+      }
+
+      function initFlowParticles() {
+        var st = SharedState.get();
+        particles = [];
+        for (var i = 0; i < PARTICLE_COUNT; i++) {
+          particles.push(spawnParticle(st.regimeId, true));
+        }
+
+        if (!particlesLine) {
+          particleGeo = new THREE.BufferGeometry();
+          particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+          particleGeo.setAttribute('color', new THREE.BufferAttribute(particleColors, 3));
+          particleMat = new THREE.LineBasicMaterial({
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.72
+          });
+          particlesLine = new THREE.LineSegments(particleGeo, particleMat);
+          particlesLine.frustumCulled = false;
+          scene.add(particlesLine);
+        }
+        syncParticleBuffers();
+      }
+
+      function syncParticleBuffers() {
+        var st = SharedState.get();
+        var regime = MathEngine.getRegime(st.regimeId);
+        var pal = getPal();
+        _pHeadCol.setHex(pal.field);
+        _pTailCol.setHex(pal.bg);
+        var headCol = _pHeadCol;
+        var tailCol = _pTailCol;
+        var trailDt = 0.085;
+
+        for (var i = 0; i < PARTICLE_COUNT; i++) {
+          var pt = particles[i];
+          var p = pt.pos;
+          var F = regime.field(p.x, p.y, p.z);
+          var idx = i * 6;
+          particlePositions[idx]     = p.x - F.x * trailDt;
+          particlePositions[idx + 1] = p.y - F.y * trailDt;
+          particlePositions[idx + 2] = p.z - F.z * trailDt;
+          particlePositions[idx + 3] = p.x;
+          particlePositions[idx + 4] = p.y;
+          particlePositions[idx + 5] = p.z;
+
+          var fade = Math.sin(Math.min(1, pt.age / pt.maxAge) * Math.PI);
+          var w = 0.25 + 0.75 * fade;
+          particleColors[idx]     = tailCol.r;
+          particleColors[idx + 1] = tailCol.g;
+          particleColors[idx + 2] = tailCol.b;
+          particleColors[idx + 3] = tailCol.r + (headCol.r - tailCol.r) * w;
+          particleColors[idx + 4] = tailCol.g + (headCol.g - tailCol.g) * w;
+          particleColors[idx + 5] = tailCol.b + (headCol.b - tailCol.b) * w;
+        }
+        if (particleGeo) {
+          particleGeo.attributes.position.needsUpdate = true;
+          particleGeo.attributes.color.needsUpdate = true;
+        }
+      }
+
+      function stepFlowParticles(dt) {
+        var st = SharedState.get();
+        var regime = MathEngine.getRegime(st.regimeId);
+        var subDt = 0.016;
+        var steps = Math.max(1, Math.min(4, Math.ceil(dt / subDt)));
+        var h = dt / steps;
+
+        for (var i = 0; i < PARTICLE_COUNT; i++) {
+          var pt = particles[i];
+          for (var s = 0; s < steps; s++) {
+            pt.pos = MathEngine.rk4Step(pt.pos, regime.field, h);
+          }
+          pt.age += dt;
+          var p = pt.pos;
+          var fMag = MathEngine.vLen(regime.field(p.x, p.y, p.z));
+          var outOfBounds =
+            Math.abs(p.x) > 2.25 ||
+            Math.abs(p.y) > 2.25 ||
+            p.z < -1.45 ||
+            p.z > 2.25 ||
+            fMag < 0.08 ||
+            pt.age >= pt.maxAge;
+
+          if (outOfBounds) {
+            particles[i] = spawnParticle(st.regimeId, false);
+          }
+        }
+        syncParticleBuffers();
+      }
+
+      /* Camera Preset & Smooth 550ms Align Along F Transition */
+      function startCameraTransition(targetPos, targetLookAt, durationMs) {
+        if (!camera || !controls) return;
+        cameraAnim = {
+          startTime: performance.now(),
+          duration: durationMs || 550,
+          fromPos: camera.position.clone(),
+          toPos: new THREE.Vector3(targetPos.x, targetPos.y, targetPos.z),
+          fromTarget: controls.target.clone(),
+          toTarget: new THREE.Vector3(targetLookAt.x, targetLookAt.y, targetLookAt.z)
+        };
+        ensureLoopRunning();
+      }
+
+      function applyCameraPreset(preset, immediate) {
+        var st = SharedState.get();
+        var regime = MathEngine.getRegime(st.regimeId);
+        var t = regime.camTarget;
+        var pos;
+
+        if (preset === 'alignF') {
+          var probeData = MathEngine.evaluateProbe(st);
+          var p = probeData.p;
+          var fHat = probeData.fHat;
+          var lookTarget = MathEngine.vAdd(p, MathEngine.vScale(fHat, 0.25));
+          var dist = 3.45;
+          pos = MathEngine.vSub(p, MathEngine.vScale(fHat, dist));
+          /* Gimbal lock guard for camera.up = (0, 0, 1) */
+          if (Math.abs(fHat.z) > 0.998) {
+            pos.x += 0.025 * dist * 0.6;
+            pos.y -= 0.025 * dist * 0.8;
+          }
+          startCameraTransition(pos, lookTarget, 550);
+          return;
+        }
+
+        if (preset === 'top') {
+          pos = { x: 0.04, y: -0.10, z: 4.85 };
+        } else if (preset === 'side') {
+          pos = { x: 0.0, y: -4.65, z: t.z + 0.15 };
+        } else {
+          pos = regime.camIso;
+        }
+
+        if (immediate) {
+          cameraAnim = null;
+          camera.position.set(pos.x, pos.y, pos.z);
+          controls.target.set(t.x, t.y, t.z);
+          updatingControls = true;
+          controls.update();
+          updatingControls = false;
+          requestRender();
+        } else {
+          startCameraTransition(pos, t, 500);
+        }
+      }
+
+      /* Theme Synchronization */
+      function applyThemeToScene() {
+        if (!scene) return;
+        var pal = getPal();
+        var isDark = SharedState.get().theme === 'dark';
+        scene.background = new THREE.Color(pal.bg);
+
+        if (ambLight) ambLight.intensity = isDark ? 0.68 : 0.82;
+        if (hemiLight) {
+          hemiLight.color.setHex(isDark ? 0xe2e8f0 : 0xffffff);
+          hemiLight.groundColor.setHex(isDark ? 0x1e293b : 0xcbd5e1);
+          hemiLight.intensity = isDark ? 0.55 : 0.68;
+        }
+        if (dirLight1) dirLight1.intensity = isDark ? 0.85 : 0.72;
+        if (dirLight2) dirLight2.intensity = isDark ? 0.40 : 0.36;
+
+        buildAxesAndGrid();
+      }
+
+      /* Check whether continuous RAF animation loop is needed */
+      function needsContinuousLoop() {
+        if (document.hidden || contextLost || !initialized) return false;
+        var st = SharedState.get();
+        var eff = SharedState.getEffectiveOverlays();
+        if (eff.flowParticles && st.flowAnimPlaying) return true;
+        if (st.autoPlayMode !== null || st.riemannDelayRemaining > 0) return true;
+        if (cameraAnim !== null) return true;
+        if (isDragging || controlsSettling) return true;
+        return false;
+      }
+
+      function renderOnce() {
+        if (!renderer || !scene || !camera || contextLost) return;
+        renderer.render(scene, camera);
+      }
+
+      function requestRender() {
+        if (document.hidden || contextLost || !initialized) return;
+        if (inTick || rafId !== null) return;
+        if (!singleRenderQueued) {
+          singleRenderQueued = true;
+          requestAnimationFrame(function () {
+            singleRenderQueued = false;
+            if (!document.hidden && !contextLost && rafId === null) {
+              renderOnce();
+            }
+          });
+        }
+      }
+
+      function stopLoop() {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+      }
+
+      function ensureLoopRunning() {
+        if (inTick) return;
+        if (!needsContinuousLoop()) {
+          stopLoop();
+          requestRender();
+          return;
+        }
+        if (rafId === null) {
+          lastFrameTime = performance.now();
+          rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      /* Main Managed Animation Loop (strictly single-instance, runs ONLY when active) */
+      function tick(now) {
+        rafId = null;
+        if (document.hidden || contextLost || !initialized) return;
+
+        inTick = true;
+        var dt = Math.min(Math.max(0, (now - lastFrameTime) / 1000), 0.05);
+        lastFrameTime = now;
+        var st = SharedState.get();
+        var eff = SharedState.getEffectiveOverlays();
+
+        /* 1. Smooth Camera Transition or OrbitControls Damping */
+        if (cameraAnim) {
+          var elapsed = now - cameraAnim.startTime;
+          var t = Math.min(1, elapsed / cameraAnim.duration);
+          var ease = 1 - Math.pow(1 - t, 3);
+          camera.position.lerpVectors(cameraAnim.fromPos, cameraAnim.toPos, ease);
+          controls.target.lerpVectors(cameraAnim.fromTarget, cameraAnim.toTarget, ease);
+          updatingControls = true;
+          controls.update();
+          updatingControls = false;
+          if (t >= 1) {
+            cameraAnim = null;
+          }
+        } else if (isDragging || controlsSettling) {
+          lastCamPos.copy(camera.position);
+          lastCamTarget.copy(controls.target);
+          updatingControls = true;
+          controls.update();
+          updatingControls = false;
+          if (!isDragging) {
+            var posDelta = lastCamPos.distanceToSquared(camera.position);
+            var tgtDelta = lastCamTarget.distanceToSquared(controls.target);
+            if (posDelta < 1e-8 && tgtDelta < 1e-8) {
+              controlsSettling = false;
+            }
+          }
+        }
+
+        /* 2. RK4 Flow Particles */
+        if (eff.flowParticles && st.flowAnimPlaying) {
+          stepFlowParticles(dt);
+        }
+
+        /* 3. Delayed N x N Flux Patch Reveal (Step 7 surface preview) */
+        if (st.riemannDelayRemaining > 0) {
+          st.riemannDelayRemaining = Math.max(0, st.riemannDelayRemaining - dt);
+          if (st.riemannDelayRemaining === 0) {
+            refineTimer = 0;
+            st.stepOverlays.riemannGrid = true;
+            SharedState.set({ riemannDelayRemaining: 0 }, { overlays: true, riemann: true });
+          }
+        }
+
+        /* 4. Step AutoPlay (Probe Glide / Grid Refine) */
+        if (st.autoPlayMode === 'probeGlide') {
+          autoPlayClock += dt;
+          var reg = MathEngine.getRegime(st.regimeId);
+          var uStart = st.regimeId === 'paraboloid-uniform' ? 0.0 : reg.uMin + 0.12 * (reg.uMax - reg.uMin);
+          var uEnd = st.regimeId === 'paraboloid-uniform' ? 1.05 : reg.uMax - 0.12 * (reg.uMax - reg.uMin);
+          var phase = 0.5 - 0.5 * Math.cos((autoPlayClock / 3.4) * Math.PI);
+          var nextU = uStart + (uEnd - uStart) * phase;
+          SharedState.set({ probeU: nextU }, { probe: true, silentAutoPlay: true });
+        } else if (st.autoPlayMode === 'gridRefine' && st.riemannDelayRemaining <= 0) {
+          refineTimer += dt;
+          if (refineTimer >= 0.62) {
+            refineTimer = 0;
+            if (st.gridN < 16) {
+              SharedState.set({ gridN: st.gridN + 1 }, { riemann: true, silentAutoPlay: true });
+            } else {
+              /* Smoothly finish at N = 16 so idle loop stops cleanly */
+              SharedState.set({ autoPlayMode: null }, { autoPlay: true });
+            }
+          }
+        }
+
+        renderOnce();
+        inTick = false;
+
+        if (needsContinuousLoop() && rafId === null) {
+          rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      function resetAutoPlayClocks() {
+        autoPlayClock = 0;
+        refineTimer = 0;
+      }
+
+      /* Resize Handling (rAF-throttled ResizeObserver) */
+      function handleResize() {
+        if (!hostEl || !renderer || !camera) return;
+        var w = hostEl.clientWidth;
+        var h = hostEl.clientHeight;
+        if (w < 2 || h < 2) return;
+
+        var dpr = isSoftwareGL ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        requestRender();
+      }
+
+      function scheduleResize() {
+        if (resizeRafId !== null) return;
+        resizeRafId = requestAnimationFrame(function () {
+          resizeRafId = null;
+          handleResize();
+        });
+      }
+
+      /* Detect software WebGL renderer */
+      function detectSoftwareWebGL(gl) {
+        try {
+          var rendererStr = String(gl.getParameter(gl.RENDERER) || '');
+          var dbg = gl.getExtension('WEBGL_debug_renderer_info');
+          if (dbg) {
+            rendererStr += ' ' + String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '');
+          }
+          return /swiftshader|llvmpipe|software|basic render driver|mesa/i.test(rendererStr);
+        } catch (e) {
+          return false;
+        }
+      }
+
+      /* Full Scene Sync */
+      function syncScene(changeFlags, probeData, riemannData) {
+        if (!initialized || contextLost) return;
+        var eff = SharedState.getEffectiveOverlays();
+
+        if (changeFlags.theme || changeFlags.all) {
+          applyThemeToScene();
+        }
+        if (changeFlags.all || changeFlags.theme || changeFlags.regime || changeFlags.tilt || changeFlags.surface || changeFlags.overlays) {
+          rebuildSurfaceAndWireframe();
+        }
+        if (changeFlags.all || changeFlags.regime) {
+          initFlowParticles();
+        }
+        if (particlesLine) {
+          particlesLine.visible = eff.flowParticles;
+          if (changeFlags.theme) syncParticleBuffers();
+        }
+        if (changeFlags.all || changeFlags.theme || changeFlags.regime || changeFlags.overlays || changeFlags.vectorScale) {
+          rebuildAmbientField(probeData);
+        } else if (changeFlags.probe) {
+          cullAmbientNearProbe(probeData);
+        }
+        if (changeFlags.all || changeFlags.theme || changeFlags.regime || changeFlags.tilt || changeFlags.orientation || changeFlags.riemann || changeFlags.overlays) {
+          rebuildRiemannPatches(riemannData);
+        }
+        var showLabels = SharedState.get().showLabels;
+        for (var ai = 0; ai < axisLabels.length; ai++) {
+          axisLabels[ai].visible = showLabels;
+        }
+        updateProbeVisuals(probeData);
+
+        ensureLoopRunning();
+      }
+
+      /* Initialize Three.js WebGL Viewport */
+      function init(containerEl, onContextStatus) {
+        hostEl = containerEl;
+        if (typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') {
+          if (onContextStatus) onContextStatus('Three.js failed to load from CDN. Check your internet connection and reload.');
+          return false;
+        }
+
+        lastCamPos = new THREE.Vector3();
+        lastCamTarget = new THREE.Vector3();
+        _upY = new THREE.Vector3(0, 1, 0);
+        _tmpDir = new THREE.Vector3();
+        _tmpQuat = new THREE.Quaternion();
+        _pHeadCol = new THREE.Color();
+        _pTailCol = new THREE.Color();
+        _instMat = new THREE.Matrix4();
+        _instPos = new THREE.Vector3();
+        _instScale = new THREE.Vector3();
+        _zeroMat = new THREE.Matrix4().makeScale(0, 0, 0);
+
+        try {
+          renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+        } catch (e) {
+          if (onContextStatus) onContextStatus('WebGL is unavailable in this browser or graphics driver.');
+          return false;
+        }
+
+        isSoftwareGL = detectSoftwareWebGL(renderer.getContext());
+        var dpr = isSoftwareGL ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(Math.max(2, hostEl.clientWidth), Math.max(2, hostEl.clientHeight), false);
+        hostEl.appendChild(renderer.domElement);
+
+        scene = new THREE.Scene();
+
+        /* Right-handed Z-up coordinate system: camera.up strictly BEFORE OrbitControls */
+        camera = new THREE.PerspectiveCamera(42, Math.max(1, hostEl.clientWidth) / Math.max(1, hostEl.clientHeight), 0.05, 80);
+        camera.up.set(0, 0, 1);
+
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.minDistance = 1.4;
+        controls.maxDistance = 14.0;
+        controls.touches = {
+          ONE: THREE.TOUCH.ROTATE,
+          TWO: THREE.TOUCH.DOLLY_PAN
+        };
+
+        controls.addEventListener('start', function () {
+          cameraAnim = null;
+          isDragging = true;
+          controlsSettling = true;
+          ensureLoopRunning();
+        });
+        controls.addEventListener('end', function () {
+          isDragging = false;
+          controlsSettling = true;
+          ensureLoopRunning();
+        });
+        controls.addEventListener('change', function () {
+          if (updatingControls) return;
+          controlsSettling = true;
+          ensureLoopRunning();
+        });
+
+        /* Lighting */
+        ambLight = new THREE.AmbientLight(0xffffff, 0.7);
+        hemiLight = new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 0.55);
+        hemiLight.position.set(0, 0, 6);
+        dirLight1 = new THREE.DirectionalLight(0xffffff, 0.85);
+        dirLight1.position.set(4.5, -5.0, 7.5);
+        dirLight2 = new THREE.DirectionalLight(0x93c5fd, 0.40);
+        dirLight2.position.set(-5.0, 4.0, -3.5);
+        scene.add(ambLight, hemiLight, dirLight1, dirLight2);
+
+        axesGroup = new THREE.Group();
+        ambientGroup = new THREE.Group();
+        riemannGroup = new THREE.Group();
+        probeGroup = new THREE.Group();
+        scene.add(axesGroup, ambientGroup, riemannGroup, probeGroup);
+
+        initProbeObjects();
+        applyThemeToScene();
+        applyCameraPreset('iso', true);
+
+        /* WebGL Context Loss & Restoration */
+        renderer.domElement.addEventListener('webglcontextlost', function (e) {
+          e.preventDefault();
+          contextLost = true;
+          stopLoop();
+          if (onContextStatus) onContextStatus('WebGL rendering context was lost. Waiting for GPU recovery…');
+        }, false);
+
+        renderer.domElement.addEventListener('webglcontextrestored', function () {
+          contextLost = false;
+          if (onContextStatus) onContextStatus('');
+          spriteCache = {};
+          SharedState.emit({ all: true, theme: true });
+        }, false);
+
+        /* rAF-throttled ResizeObserver */
+        if (typeof ResizeObserver !== 'undefined') {
+          var ro = new ResizeObserver(function () {
+            scheduleResize();
+          });
+          ro.observe(hostEl);
+        }
+        window.addEventListener('resize', scheduleResize);
+        window.addEventListener('orientationchange', scheduleResize);
+
+        document.addEventListener('visibilitychange', function () {
+          if (document.hidden) {
+            stopLoop();
+          } else {
+            ensureLoopRunning();
+          }
+        });
+
+        initialized = true;
+        handleResize();
+        return true;
+      }
+
+      return {
+        init: init,
+        syncScene: syncScene,
+        applyCameraPreset: applyCameraPreset,
+        resetAutoPlayClocks: resetAutoPlayClocks,
+        scheduleResize: scheduleResize,
+        ensureLoopRunning: ensureLoopRunning
+      };
+    })();
+
+    /* =====================================================================
+     * 5. UI CONTROLLER
+     * ===================================================================== */
+    var UIController = (function () {
+      var els = {};
+      var cachedProbe = null;
+      var cachedRiemann = null;
+
+      function fmtSigned(v, dec) {
+        if (Math.abs(v) < 0.0005) return (0).toFixed(dec);
+        return (v > 0 ? '+' : '−') + Math.abs(v).toFixed(dec);
+      }
+
+      function fmtNum(v, dec) {
+        return v.toFixed(dec);
+      }
+
+      function buildOverrideRows() {
+        var frag = document.createDocumentFragment();
+        for (var i = 0; i < SharedState.OVERLAY_META.length; i++) {
+          var m = SharedState.OVERLAY_META[i];
+          var row = document.createElement('div');
+          row.className = 'override-row';
+          row.innerHTML =
+            '<span class="override-label">' +
+              '<span class="swatch-dot" style="background:var(' + m.colorVar + ');"></span>' +
+              '<span>' + m.label + '</span>' +
+            '</span>' +
+            '<div class="tri-group" data-overlay-key="' + m.key + '">' +
+              '<button type="button" class="tri-btn is-selected" data-mode="auto">Auto</button>' +
+              '<button type="button" class="tri-btn" data-mode="on">On</button>' +
+              '<button type="button" class="tri-btn" data-mode="off">Off</button>' +
+            '</div>';
+          frag.appendChild(row);
+        }
+        els.overrideList.appendChild(frag);
+      }
+
+      function goToStep(stepIndex, resetCam) {
+        var idx = Math.max(0, Math.min(NarrativeStoryboard.getCount() - 1, stepIndex));
+        var step = NarrativeStoryboard.getStep(idx);
+        var d = step.defaults;
+        Renderer.resetAutoPlayClocks();
+
+        var stepOverlaysCopy = {};
+        for (var k in step.overlays) {
+          if (Object.prototype.hasOwnProperty.call(step.overlays, k)) {
+            stepOverlaysCopy[k] = step.overlays[k];
+          }
+        }
+
+        var delaySec = step.riemannDelaySec || 0;
+        if (delaySec > 0) {
+          stepOverlaysCopy.riemannGrid = false;
+        }
+
+        SharedState.set({
+          stepIndex: idx,
+          regimeId: step.regimeId,
+          probeU: d.probeU,
+          probeV: d.probeV,
+          tiltAlphaDeg: d.tiltAlphaDeg,
+          gridN: d.gridN,
+          orientationSign: d.orientationSign,
+          stepOverlays: stepOverlaysCopy,
+          autoPlayMode: step.autoPlayMode || null,
+          riemannDelayRemaining: delaySec
+        }, { all: true });
+
+        if (resetCam !== false) {
+          Renderer.applyCameraPreset(d.cameraPreset || 'iso', false);
+        }
+      }
+
+      function switchRegime(regimeId) {
+        var reg = MathEngine.getRegime(regimeId);
+        var st = SharedState.get();
+        var step = NarrativeStoryboard.getStep(st.stepIndex);
+        var newU = Math.max(reg.uMin, Math.min(reg.uMax, st.probeU));
+        var newV = Math.max(reg.vMin, Math.min(reg.vMax, st.probeV));
+        if (regimeId === 'hemisphere-radial' || regimeId === 'hemisphere-horizontal') {
+          if (newU < 0.05) newU = 0.85;
+        }
+        Renderer.resetAutoPlayClocks();
+        var delaySec = step.riemannDelaySec || 0;
+        var patch = {
+          regimeId: regimeId,
+          probeU: newU,
+          probeV: newV,
+          autoPlayMode: step.autoPlayMode || null,
+          riemannDelayRemaining: delaySec
+        };
+        if (delaySec > 0) {
+          st.stepOverlays.riemannGrid = false;
+          patch.gridN = step.defaults.gridN;
+        }
+        SharedState.set(patch, { all: true, regime: true });
+        Renderer.applyCameraPreset('iso', false);
+      }
+
+      function setTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        SharedState.set({ theme: theme }, { theme: true });
+      }
+
+      function syncDOM(st) {
+        var step = NarrativeStoryboard.getStep(st.stepIndex);
+        var reg = MathEngine.getRegime(st.regimeId);
+        var eff = SharedState.getEffectiveOverlays();
+
+        /* Topbar theme toggle */
+        var isDark = st.theme === 'dark';
+        els.themeIconSun.style.display = isDark ? 'block' : 'none';
+        els.themeIconMoon.style.display = isDark ? 'none' : 'block';
+        els.themeToggleLabel.textContent = isDark ? 'Light' : 'Dark';
+
+        /* Narrative card */
+        els.stepCounterBadge.textContent = 'Step ' + step.id + ' of ' + NarrativeStoryboard.getCount();
+        els.narrativeTitle.textContent = step.title;
+        var copy = NarrativeStoryboard.getAdaptiveCopy(step, st.regimeId);
+        els.narrativeProse.innerHTML = copy.prose;
+        els.narrativeVisualCheck.innerHTML = copy.visualCheck;
+        els.prevStepBtn.disabled = st.stepIndex === 0;
+        els.nextStepBtn.disabled = st.stepIndex === NarrativeStoryboard.getCount() - 1;
+
+        /* Interactive Parameters */
+        els.flipOrientationBtn.innerHTML = st.orientationSign > 0
+          ? 'Flip Orientation (+<span class="math-vec">n</span>)'
+          : 'Flip Orientation (−<span class="math-vec">n</span>)';
+        els.flipOrientationBtn.classList.toggle('btn-active', st.orientationSign < 0);
+
+        els.sliderProbeU.min = String(reg.uMin);
+        els.sliderProbeU.max = String(reg.uMax);
+        els.sliderProbeU.step = String(reg.uStep);
+        els.sliderProbeU.value = String(st.probeU);
+        els.valProbeU.textContent = fmtNum(st.probeU, 2);
+
+        els.sliderProbeV.min = String(reg.vMin);
+        els.sliderProbeV.max = String(reg.vMax);
+        els.sliderProbeV.step = String(reg.vStep);
+        els.sliderProbeV.value = String(st.probeV);
+        els.valProbeV.textContent = fmtNum(st.probeV, 2);
+
+        els.sliderTiltAlpha.value = String(st.tiltAlphaDeg);
+        els.valTiltAlpha.textContent = Math.round(st.tiltAlphaDeg) + '°';
+        els.sliderTiltAlpha.disabled = !reg.usesTilt;
+        els.groupTiltAlpha.classList.toggle('is-disabled', !reg.usesTilt);
+        els.tiltDisabledNote.style.display = reg.usesTilt ? 'none' : 'inline';
+
+        els.sliderGridN.value = String(st.gridN);
+        els.valGridN.textContent = st.gridN + ' × ' + st.gridN;
+
+        var glideActive = st.autoPlayMode === 'probeGlide';
+        els.glidePlayBtn.textContent = glideActive ? 'Pause' : 'Glide';
+        els.glidePlayBtn.classList.toggle('btn-active', glideActive);
+
+        var refineActive = st.autoPlayMode === 'gridRefine';
+        els.refinePlayBtn.textContent = refineActive ? 'Pause' : 'Refine';
+        els.refinePlayBtn.classList.toggle('btn-active', refineActive);
+
+        /* Regime buttons */
+        var rBtns = els.regimeGrid.querySelectorAll('.regime-btn');
+        for (var i = 0; i < rBtns.length; i++) {
+          rBtns[i].classList.toggle('is-active', rBtns[i].getAttribute('data-regime') === st.regimeId);
+        }
+
+        /* Override tri-state toggles & 3D label master toggle */
+        els.toggleLabelsBtn.textContent = st.showLabels ? 'Labels: On' : 'Labels: Off';
+        els.toggleLabelsBtn.classList.toggle('btn-active', st.showLabels);
+        els.toggleLabelsBtn.setAttribute('aria-pressed', st.showLabels ? 'true' : 'false');
+
+        var groups = els.overrideList.querySelectorAll('.tri-group');
+        for (var g = 0; g < groups.length; g++) {
+          var key = groups[g].getAttribute('data-overlay-key');
+          var mode = st.overrides[key];
+          var tBtns = groups[g].querySelectorAll('.tri-btn');
+          for (var b = 0; b < tBtns.length; b++) {
+            tBtns[b].classList.toggle('is-selected', tBtns[b].getAttribute('data-mode') === mode);
+          }
+        }
+
+        /* Desktop dock controls */
+        els.dockFlowToggleBtn.textContent = st.flowAnimPlaying ? 'Flow: On' : 'Flow: Off';
+        els.dockFlowToggleBtn.classList.toggle('btn-active', st.flowAnimPlaying);
+        els.dockVecScale.value = String(st.vectorScale);
+        els.dockSurfOpacity.value = String(st.surfaceOpacity);
+
+        /* Top-Left Legend active / dimmed states */
+        els.legendRegimeTitle.textContent = reg.title;
+        var legendActiveMap = {
+          field: eff.ambientField || eff.flowParticles || eff.localPatch || eff.unitNormal || eff.normalComponent,
+          normal: eff.unitNormal,
+          pos: eff.riemannGrid || (eff.projectedArea && cachedProbe && cachedProbe.fluxSignClass === 'pos'),
+          neg: eff.riemannGrid || (eff.projectedArea && cachedProbe && cachedProbe.fluxSignClass === 'neg'),
+          patch: eff.localPatch || eff.normalComponent,
+          proj: eff.projectedArea,
+          neutral: eff.riemannGrid || (eff.projectedArea && cachedProbe && cachedProbe.fluxSignClass === 'neutral')
+        };
+        var lItems = els.legendItems.querySelectorAll('.legend-item');
+        for (var li = 0; li < lItems.length; li++) {
+          var lk = lItems[li].getAttribute('data-legend');
+          lItems[li].classList.toggle('is-dimmed', !legendActiveMap[lk]);
+        }
+
+        /* Singular / Edge-case Badge */
+        if (cachedProbe && cachedProbe.isSingular) {
+          els.singularBadge.classList.add('is-visible');
+        } else {
+          els.singularBadge.classList.remove('is-visible');
+        }
+
+        /* Live Flux Readout */
+        if (cachedProbe) {
+          els.rdFMag.textContent = fmtNum(cachedProbe.fMag, 3);
+          els.rdTheta.textContent = fmtNum(cachedProbe.thetaDeg, 1) + '°';
+          els.rdCosTheta.textContent = fmtSigned(cachedProbe.cosTheta, 3);
+          els.rdFDotN.textContent = fmtSigned(cachedProbe.fDotN, 3);
+          els.rdFDotN.className = 'readout-v mono ' + (
+            cachedProbe.fluxSignClass === 'pos' ? 'c-pos' :
+            cachedProbe.fluxSignClass === 'neg' ? 'c-neg' : 'c-neutral'
+          );
+          els.rdDeltaS.textContent = fmtNum(cachedProbe.deltaS, 3);
+          els.rdProjArea.textContent = fmtNum(cachedProbe.projArea, 3);
+          els.rdLocalFlux.textContent = fmtSigned(cachedProbe.localFlux, 3);
+          els.rdLocalFlux.className = 'readout-v mono ' + (
+            cachedProbe.fluxSignClass === 'pos' ? 'c-pos' :
+            cachedProbe.fluxSignClass === 'neg' ? 'c-neg' : 'c-neutral'
+          );
+        }
+
+        if (cachedRiemann) {
+          els.rdGridLabel.textContent = cachedRiemann.N + '×' + cachedRiemann.N;
+          els.rdPosFlux.textContent = fmtSigned(cachedRiemann.posFlux, 3);
+          els.rdNegFlux.textContent = fmtSigned(cachedRiemann.negFlux, 3);
+          els.rdNetFlux.textContent = fmtSigned(cachedRiemann.netFlux, 3);
+          els.rdExactFlux.textContent = fmtSigned(cachedRiemann.exact.net, 3);
+
+          var maxFlux = Math.max(Math.abs(cachedRiemann.posFlux), Math.abs(cachedRiemann.negFlux), 1e-4);
+          var posPct = Math.min(100, (Math.abs(cachedRiemann.posFlux) / maxFlux) * 100);
+          var negPct = Math.min(100, (Math.abs(cachedRiemann.negFlux) / maxFlux) * 100);
+          els.balanceFillPos.style.width = (cachedRiemann.posFlux > 1e-5 ? posPct : 0) + '%';
+          els.balanceFillNeg.style.width = (cachedRiemann.negFlux < -1e-5 ? negPct : 0) + '%';
+        }
+      }
+
+      function setMobileTab(tabName) {
+        var st = SharedState.get();
+        els.leftPanel.setAttribute('data-active-tab', tabName);
+        var tabBtns = els.leftPanel.querySelectorAll('.mobile-tab-btn');
+        for (var i = 0; i < tabBtns.length; i++) {
+          var active = tabBtns[i].getAttribute('data-tab') === tabName;
+          tabBtns[i].classList.toggle('is-active', active);
+          tabBtns[i].setAttribute('aria-selected', active ? 'true' : 'false');
+        }
+        if (st.mobileSheetCollapsed) {
+          setMobileSheetCollapsed(false);
+        }
+        st.mobileTab = tabName;
+      }
+
+      function setMobileSheetCollapsed(collapsed) {
+        var st = SharedState.get();
+        st.mobileSheetCollapsed = collapsed;
+        els.leftPanel.classList.toggle('is-sheet-collapsed', collapsed);
+        els.sheetCollapseBtn.textContent = collapsed ? 'Expand' : 'Collapse';
+        els.sheetCollapseBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        Renderer.scheduleResize();
+      }
+
+      function bindEvents() {
+        /* Topbar actions */
+        els.themeToggleBtn.addEventListener('click', function () {
+          setTheme(SharedState.get().theme === 'dark' ? 'light' : 'dark');
+        });
+        els.resetViewBtn.addEventListener('click', function () {
+          Renderer.applyCameraPreset('iso', false);
+        });
+        els.restartNarrativeBtn.addEventListener('click', function () {
+          SharedState.resetOverrides();
+          goToStep(0, true);
+        });
+
+        /* Narrative Back / Next */
+        els.prevStepBtn.addEventListener('click', function () {
+          goToStep(SharedState.get().stepIndex - 1, true);
+        });
+        els.nextStepBtn.addEventListener('click', function () {
+          goToStep(SharedState.get().stepIndex + 1, true);
+        });
+
+        /* Presenter-clicker & keyboard navigation */
+        document.addEventListener('keydown', function (e) {
+          var tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+          if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+          if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+            e.preventDefault();
+            goToStep(SharedState.get().stepIndex + 1, true);
+          } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+            e.preventDefault();
+            goToStep(SharedState.get().stepIndex - 1, true);
+          }
+        });
+
+        /* Desktop collapsible panel-section headers */
+        var secHeaders = els.leftPanel.querySelectorAll('.panel-section-header');
+        for (var i = 0; i < secHeaders.length; i++) {
+          secHeaders[i].addEventListener('click', function () {
+            if (window.innerWidth < 900) return;
+            var card = this.closest('.panel-section');
+            var collapsed = card.classList.toggle('is-collapsed');
+            this.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+          });
+        }
+
+        /* Mobile tabbed bottom sheet controls */
+        var mTabBtns = els.leftPanel.querySelectorAll('.mobile-tab-btn');
+        for (var m = 0; m < mTabBtns.length; m++) {
+          mTabBtns[m].addEventListener('click', function () {
+            setMobileTab(this.getAttribute('data-tab'));
+          });
+        }
+        els.sheetCollapseBtn.addEventListener('click', function () {
+          setMobileSheetCollapsed(!SharedState.get().mobileSheetCollapsed);
+        });
+
+        /* Interactive Parameters */
+        els.alignAlongFBtn.addEventListener('click', function () {
+          Renderer.applyCameraPreset('alignF', false);
+        });
+        els.flipOrientationBtn.addEventListener('click', function () {
+          var st = SharedState.get();
+          SharedState.set({ orientationSign: -st.orientationSign }, { orientation: true, probe: true, riemann: true });
+        });
+        els.sliderProbeU.addEventListener('input', function () {
+          SharedState.set({ probeU: parseFloat(this.value), autoPlayMode: null }, { probe: true });
+        });
+        els.sliderProbeV.addEventListener('input', function () {
+          SharedState.set({ probeV: parseFloat(this.value), autoPlayMode: null }, { probe: true });
+        });
+        els.sliderTiltAlpha.addEventListener('input', function () {
+          SharedState.set({ tiltAlphaDeg: parseFloat(this.value), autoPlayMode: null }, { tilt: true, probe: true, riemann: true });
+        });
+        els.sliderGridN.addEventListener('input', function () {
+          var st = SharedState.get();
+          var flags = { riemann: true };
+          if (st.riemannDelayRemaining > 0) {
+            st.stepOverlays.riemannGrid = true;
+            flags.overlays = true;
+          }
+          SharedState.set({ gridN: parseInt(this.value, 10), autoPlayMode: null, riemannDelayRemaining: 0 }, flags);
+        });
+
+        els.glidePlayBtn.addEventListener('click', function () {
+          var st = SharedState.get();
+          Renderer.resetAutoPlayClocks();
+          SharedState.set({ autoPlayMode: st.autoPlayMode === 'probeGlide' ? null : 'probeGlide' }, { autoPlay: true });
+        });
+        els.refinePlayBtn.addEventListener('click', function () {
+          var st = SharedState.get();
+          Renderer.resetAutoPlayClocks();
+          var hadDelay = st.riemannDelayRemaining > 0;
+          if (hadDelay) st.stepOverlays.riemannGrid = true;
+          if (st.autoPlayMode === 'gridRefine') {
+            SharedState.set({ autoPlayMode: null, riemannDelayRemaining: 0 }, hadDelay ? { overlays: true, riemann: true, autoPlay: true } : { autoPlay: true });
+          } else {
+            var startN = st.gridN >= 16 ? 4 : st.gridN;
+            SharedState.set({ gridN: startN, autoPlayMode: 'gridRefine', riemannDelayRemaining: 0 }, hadDelay ? { overlays: true, riemann: true, autoPlay: true } : { riemann: true, autoPlay: true });
+          }
+        });
+
+        /* Surface & Field Regime buttons */
+        els.regimeGrid.addEventListener('click', function (e) {
+          var btn = e.target.closest('.regime-btn');
+          if (!btn) return;
+          switchRegime(btn.getAttribute('data-regime'));
+        });
+
+        /* Visual Overlay Overrides */
+        els.toggleLabelsBtn.addEventListener('click', function () {
+          var st = SharedState.get();
+          SharedState.set({ showLabels: !st.showLabels }, { labels: true });
+        });
+        els.overrideList.addEventListener('click', function (e) {
+          var btn = e.target.closest('.tri-btn');
+          if (!btn) return;
+          var group = btn.closest('.tri-group');
+          SharedState.setOverride(group.getAttribute('data-overlay-key'), btn.getAttribute('data-mode'));
+        });
+        els.resetOverridesBtn.addEventListener('click', function () {
+          SharedState.resetOverrides();
+        });
+
+        /* Desktop Bottom Viewport Dock */
+        els.dockCollapseBtn.addEventListener('click', function () {
+          var collapsed = els.bottomDock.classList.toggle('is-collapsed');
+          this.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+          els.dockToggleIcon.innerHTML = collapsed
+            ? '<polyline points="9 18 15 12 9 6"></polyline>'
+            : '<polyline points="15 18 9 12 15 6"></polyline>';
+        });
+        els.bottomDock.addEventListener('click', function (e) {
+          var btn = e.target.closest('[data-cam-preset]');
+          if (!btn) return;
+          Renderer.applyCameraPreset(btn.getAttribute('data-cam-preset'), false);
+        });
+        els.dockFlowToggleBtn.addEventListener('click', function () {
+          var st = SharedState.get();
+          SharedState.set({ flowAnimPlaying: !st.flowAnimPlaying }, { flow: true });
+        });
+        els.dockVecScale.addEventListener('input', function () {
+          SharedState.set({ vectorScale: parseFloat(this.value) }, { vectorScale: true, probe: true });
+        });
+        els.dockSurfOpacity.addEventListener('input', function () {
+          SharedState.set({ surfaceOpacity: parseFloat(this.value) }, { surface: true });
+        });
+
+        els.contextReloadBtn.addEventListener('click', function () {
+          window.location.reload();
+        });
+      }
+
+      function init() {
+        els = {
+          leftPanel: document.getElementById('leftPanel'),
+          canvasHost: document.getElementById('canvasHost'),
+          themeToggleBtn: document.getElementById('themeToggleBtn'),
+          themeIconSun: document.getElementById('themeIconSun'),
+          themeIconMoon: document.getElementById('themeIconMoon'),
+          themeToggleLabel: document.getElementById('themeToggleLabel'),
+          resetViewBtn: document.getElementById('resetViewBtn'),
+          restartNarrativeBtn: document.getElementById('restartNarrativeBtn'),
+          sheetCollapseBtn: document.getElementById('sheetCollapseBtn'),
+          stepCounterBadge: document.getElementById('stepCounterBadge'),
+          prevStepBtn: document.getElementById('prevStepBtn'),
+          nextStepBtn: document.getElementById('nextStepBtn'),
+          narrativeTitle: document.getElementById('narrativeTitle'),
+          narrativeProse: document.getElementById('narrativeProse'),
+          narrativeVisualCheck: document.getElementById('narrativeVisualCheck'),
+          alignAlongFBtn: document.getElementById('alignAlongFBtn'),
+          flipOrientationBtn: document.getElementById('flipOrientationBtn'),
+          sliderProbeU: document.getElementById('sliderProbeU'),
+          valProbeU: document.getElementById('valProbeU'),
+          glidePlayBtn: document.getElementById('glidePlayBtn'),
+          sliderProbeV: document.getElementById('sliderProbeV'),
+          valProbeV: document.getElementById('valProbeV'),
+          groupTiltAlpha: document.getElementById('groupTiltAlpha'),
+          sliderTiltAlpha: document.getElementById('sliderTiltAlpha'),
+          valTiltAlpha: document.getElementById('valTiltAlpha'),
+          tiltDisabledNote: document.getElementById('tiltDisabledNote'),
+          sliderGridN: document.getElementById('sliderGridN'),
+          valGridN: document.getElementById('valGridN'),
+          refinePlayBtn: document.getElementById('refinePlayBtn'),
+          regimeGrid: document.getElementById('regimeGrid'),
+          overrideList: document.getElementById('overrideList'),
+          toggleLabelsBtn: document.getElementById('toggleLabelsBtn'),
+          resetOverridesBtn: document.getElementById('resetOverridesBtn'),
+          rdFMag: document.getElementById('rdFMag'),
+          rdTheta: document.getElementById('rdTheta'),
+          rdCosTheta: document.getElementById('rdCosTheta'),
+          rdFDotN: document.getElementById('rdFDotN'),
+          rdDeltaS: document.getElementById('rdDeltaS'),
+          rdProjArea: document.getElementById('rdProjArea'),
+          rdLocalFlux: document.getElementById('rdLocalFlux'),
+          rdGridLabel: document.getElementById('rdGridLabel'),
+          rdPosFlux: document.getElementById('rdPosFlux'),
+          rdNegFlux: document.getElementById('rdNegFlux'),
+          rdNetFlux: document.getElementById('rdNetFlux'),
+          rdExactFlux: document.getElementById('rdExactFlux'),
+          balanceFillPos: document.getElementById('balanceFillPos'),
+          balanceFillNeg: document.getElementById('balanceFillNeg'),
+          legendRegimeTitle: document.getElementById('legendRegimeTitle'),
+          legendItems: document.getElementById('legendItems'),
+          singularBadge: document.getElementById('singularBadge'),
+          contextBanner: document.getElementById('contextBanner'),
+          contextBannerText: document.getElementById('contextBannerText'),
+          contextReloadBtn: document.getElementById('contextReloadBtn'),
+          bottomDock: document.getElementById('bottomDock'),
+          dockCollapseBtn: document.getElementById('dockCollapseBtn'),
+          dockToggleIcon: document.getElementById('dockToggleIcon'),
+          dockFlowToggleBtn: document.getElementById('dockFlowToggleBtn'),
+          dockVecScale: document.getElementById('dockVecScale'),
+          dockSurfOpacity: document.getElementById('dockSurfOpacity')
+        };
+
+        buildOverrideRows();
+        bindEvents();
+
+        var ok = Renderer.init(els.canvasHost, function (msg) {
+          if (msg) {
+            els.contextBannerText.textContent = msg;
+            els.contextBanner.classList.add('is-visible');
+          } else {
+            els.contextBanner.classList.remove('is-visible');
+          }
+        });
+
+        SharedState.subscribe(function (st, flags) {
+          if (flags.all || flags.regime || flags.tilt || flags.orientation || flags.probe || !cachedProbe) {
+            cachedProbe = MathEngine.evaluateProbe(st);
+          }
+          if (flags.all || flags.regime || flags.tilt || flags.orientation || flags.riemann || !cachedRiemann) {
+            cachedRiemann = MathEngine.computeRiemannGrid(st);
+          }
+          syncDOM(st);
+          if (ok) {
+            Renderer.syncScene(flags, cachedProbe, cachedRiemann);
+          }
+        });
+
+        goToStep(0, false);
+      }
+
+      return { init: init };
+    })();
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', UIController.init);
+    } else {
+      UIController.init();
+    }
+  })();
+  </script>
+</body>
+</html>
