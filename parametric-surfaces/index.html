@@ -2,9 +2,11 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Parametric Surfaces — Calculus 3 Lecture Visualization</title>
   <meta name="description" content="Interactive Calculus 3 lecture visualization for parametric surfaces r(u, v) : D subset R^2 -> R^3 with guided 7-step narrative, coupled 2D parameter domain, tangent vectors, normal vector, tangent plane, curved patch Delta S, and flat tangent parallelogram dS." />
+  <meta property="og:title" content="Parametric Surfaces — Calculus 3 Lecture Visualization" />
+  <meta property="og:description" content="Interactive Calculus 3 lecture visualization for parametric surfaces with a unified responsive desktop and touch-first mobile layout." />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -329,8 +331,13 @@
       scrollbar-color: var(--border-hairline) transparent;
     }
 
-    .mobile-drawer-header {
+    .mobile-sheet-bar,
+    .mobile-view-section {
       display: none;
+    }
+
+    .left-panel-body {
+      display: contents;
     }
 
     .panel-section {
@@ -727,6 +734,7 @@
       user-select: none;
       -webkit-user-select: none;
       touch-action: none;
+      overscroll-behavior: none;
     }
 
     #domainCanvas {
@@ -734,6 +742,8 @@
       width: 100%;
       height: 100%;
       cursor: crosshair;
+      touch-action: none;
+      overscroll-behavior: none;
     }
 
     .coord-sliders {
@@ -966,6 +976,8 @@
       min-height: 0;
       background: var(--bg-viewport);
       overflow: hidden;
+      touch-action: none;
+      overscroll-behavior: none;
     }
 
     #viewport3d {
@@ -973,6 +985,13 @@
       inset: 0;
       width: 100%;
       height: 100%;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    #viewport3d canvas {
+      display: block;
+      touch-action: none;
     }
 
     /* Viewport Minimal Top-Left Orientation Legend */
@@ -1218,27 +1237,39 @@
       box-shadow: var(--shadow-elev);
     }
 
-    /* Mobile Bottom Narrative Bar & Drawer Backdrop (hidden on desktop) */
-    .mobile-narrative-bar {
-      display: none;
-    }
+    /* Touch-First Mobile Layout (< 900px): Pinned 3D Viewport + Docked Collapsible 4-Tab Bottom Sheet */
+    @media (max-width: 899px) {
+      html, body {
+        overscroll-behavior: none;
+      }
 
-    .drawer-backdrop {
-      display: none;
-    }
+      .app-shell {
+        width: 100%;
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+      }
 
-    /* Narrow Viewport Layout (< 960px): Compact Bottom Narrative Bar + Collapsible Control Drawer */
-    @media (max-width: 960px) {
+      /* Single-row condensed mobile header */
       .topbar {
-        height: auto;
-        min-height: 48px;
-        padding: 8px 12px;
-        gap: 6px 10px;
-        flex-wrap: wrap;
+        height: 54px;
+        min-height: 54px;
+        padding: 0 10px;
+        gap: 8px;
+        flex-wrap: nowrap;
+      }
+
+      .topbar-left {
+        flex: 1;
+        min-width: 0;
+        gap: 0;
       }
 
       .topbar-brand {
-        font-size: 15px;
+        font-size: 14.5px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
 
       .topbar-subtitle {
@@ -1247,160 +1278,574 @@
 
       .topbar-actions {
         gap: 6px;
-        margin-left: auto;
+        flex-shrink: 0;
       }
 
-      .btn {
-        padding: 5px 8px;
-        font-size: 11.5px;
+      .desktop-only-label,
+      #themeToggleLabel {
+        display: none;
       }
 
-      .tri-btn {
-        padding: 3px 5.5px;
-        font-size: 10.5px;
+      .topbar-actions .btn {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 11px;
+        font-size: 12.5px;
       }
 
+      #themeToggleBtn {
+        width: 44px;
+        padding: 0;
+      }
+
+      #themeToggleBtn svg {
+        width: 18px;
+        height: 18px;
+      }
+
+      /* Stacked workspace: 3D viewport on top (~56%), docked sheet below (~44%) */
       .workspace {
         flex-direction: column;
         overflow: hidden;
       }
 
       .right-panel {
-        flex: 1;
-        min-height: 220px;
+        order: 1;
+        flex: 1 1 56%;
+        width: 100%;
+        min-height: 0;
       }
 
+      /* Condensed top-left 3D viewport legend (keeps center +z axis clear) */
       .viewport-legend {
-        top: 10px;
-        left: 12px;
-        right: 12px;
+        top: 8px;
+        left: 10px;
+        right: auto;
+        max-width: 46%;
+        gap: 2px;
+      }
+
+      .viewport-title {
+        font-size: 12.5px;
+        line-height: 1.2;
       }
 
       .viewport-meta {
-        font-size: 11px;
-        gap: 5px;
+        font-size: 10px;
+        line-height: 1.25;
+        gap: 3px 6px;
+        max-width: 100%;
       }
 
-      .bottom-dock-wrap {
-        bottom: 10px;
-      }
-
-      .bottom-dock {
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 8px;
-        padding: 7px 10px;
-      }
-
-      .dock-sep {
+      .viewport-meta > span[aria-hidden="true"],
+      .legend-item.is-dimmed {
         display: none;
       }
 
-      /* Mobile bottom narrative bar */
-      .mobile-narrative-bar {
+      .legend-item {
+        gap: 4px;
+      }
+
+      .legend-line {
+        width: 9px;
+        height: 2px;
+      }
+
+      .legend-box,
+      .legend-emerald {
+        width: 8px;
+        height: 8px;
+      }
+
+      .singular-badge {
+        top: auto;
+        bottom: 8px;
+        left: 10px;
+        right: 10px;
+        max-width: none;
+        padding: 6px 9px;
+        font-size: 11px;
+      }
+
+      /* Hide desktop floating viewport dock wrapper on mobile (#bottomDock moves into View tab) */
+      .bottom-dock-wrap {
+        display: none !important;
+      }
+
+      /* Permanently docked collapsible tabbed bottom sheet */
+      .left-panel {
+        order: 2;
+        position: relative;
+        width: 100%;
+        flex: 0 0 44%;
+        height: 44%;
+        max-height: 46%;
+        min-height: 0;
+        border-right: none;
+        border-top: 1px solid var(--border-strong);
+        background: var(--bg-canvas);
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        padding: 0;
+        overflow: hidden;
+        z-index: 20;
+      }
+
+      .left-panel.is-sheet-collapsed {
+        flex: 0 0 auto;
+        height: auto;
+        max-height: none;
+      }
+
+      .left-panel.is-sheet-collapsed .left-panel-body {
+        display: none;
+      }
+
+      /* Persistent top sheet bar: collapse/expand toggle + 4-tab strip */
+      .mobile-sheet-bar {
         display: flex;
         flex-direction: column;
         flex-shrink: 0;
-        background: var(--mobile-bar-bg);
-        border-top: 1px solid var(--border-hairline);
-        padding: 9px 12px 10px 12px;
-        gap: 7px;
-        z-index: 22;
+        background: var(--bg-surface);
+        border-bottom: 1px solid var(--border-hairline);
       }
 
-      .mobile-nav-row {
+      .left-panel.is-sheet-collapsed .mobile-sheet-bar {
+        border-bottom: none;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+
+      .mobile-sheet-toggle-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
         gap: 8px;
+        padding: 0 8px 0 12px;
+        border-bottom: 1px solid var(--border-hairline);
       }
 
-      .mobile-nav-left {
-        display: flex;
+      .mobile-sheet-grip {
+        display: inline-flex;
         align-items: center;
-        gap: 6px;
+        gap: 8px;
+        min-width: 0;
+        color: var(--text-muted);
+        font-size: 11.5px;
+        font-weight: 600;
       }
 
-      .mobile-nav-right {
-        display: flex;
+      .mobile-sheet-pill {
+        width: 28px;
+        height: 4px;
+        border-radius: 999px;
+        background: var(--border-strong);
+        flex-shrink: 0;
+      }
+
+      .sheet-collapse-btn {
+        display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 6px;
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0 12px;
+        border: none;
+        background: transparent;
+        color: var(--text-primary);
+        font-family: var(--font-sans);
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
       }
 
-      .mobile-step-body {
+      .sheet-collapse-btn:focus-visible {
+        outline: 2px solid var(--color-blue);
+        outline-offset: -2px;
+        border-radius: 6px;
+      }
+
+      .sheet-collapse-btn svg {
+        width: 15px;
+        height: 15px;
+        transition: transform 160ms var(--ease-out);
+      }
+
+      .left-panel.is-sheet-collapsed .sheet-collapse-btn svg {
+        transform: rotate(180deg);
+      }
+
+      .mobile-tab-strip {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 4px;
+        padding: 5px 8px;
+        background: var(--bg-surface);
+      }
+
+      .mobile-tab-btn {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0 6px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        background: var(--bg-subtle);
+        color: var(--text-secondary);
+        font-family: var(--font-sans);
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background-color 130ms var(--ease-out), border-color 130ms var(--ease-out), color 130ms var(--ease-out);
+      }
+
+      .mobile-tab-btn:focus-visible {
+        outline: 2px solid var(--color-blue);
+        outline-offset: 2px;
+      }
+
+      .mobile-tab-btn.is-active {
+        background: var(--btn-primary-bg);
+        border-color: var(--btn-primary-border);
+        color: var(--btn-primary-text);
+      }
+
+      /* Scrollable bottom sheet content body */
+      .left-panel-body {
         display: flex;
         flex-direction: column;
-        gap: 4px;
-        max-height: 150px;
+        gap: 10px;
+        flex: 1;
+        min-height: 0;
         overflow-y: auto;
+        overflow-x: hidden;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        padding: 10px 10px calc(14px + env(safe-area-inset-bottom, 0px)) 10px;
       }
 
-      .mobile-narrative-bar.is-prose-collapsed .mobile-step-body {
+      /* Tab-scoped section visibility & automatic expansion on mobile */
+      .left-panel .panel-section[data-mobile-tab] {
         display: none;
       }
 
-      .mobile-step-title {
-        font-size: 13.5px;
-        font-weight: 700;
-        color: var(--text-primary);
-      }
-
-      .mobile-step-prose {
-        font-size: 12.5px;
-        line-height: 1.48;
-        color: var(--text-secondary);
-      }
-
-      /* Transform left-panel into a collapsible slide-up control drawer */
-      .drawer-backdrop {
-        position: fixed;
-        inset: 0;
-        background: var(--drawer-backdrop);
-        z-index: 35;
-      }
-
-      .drawer-backdrop.is-open {
+      .left-panel[data-active-tab="narrative"] .panel-section[data-mobile-tab="narrative"],
+      .left-panel[data-active-tab="domain"] .panel-section[data-mobile-tab="domain"],
+      .left-panel[data-active-tab="controls"] .panel-section[data-mobile-tab="controls"],
+      .left-panel[data-active-tab="view"] .panel-section[data-mobile-tab="view"] {
         display: block;
       }
 
-      .left-panel {
-        position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        width: 100%;
-        max-height: 82vh;
-        border-right: none;
-        border-top: 1px solid var(--border-strong);
-        border-radius: 14px 14px 0 0;
-        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45);
-        z-index: 40;
-        transform: translateY(105%);
-        transition: transform 220ms var(--ease-out);
-        padding-top: 8px;
+      .left-panel .panel-section.is-collapsed .section-body {
+        display: block;
       }
 
-      .left-panel.is-drawer-open {
-        transform: translateY(0);
-      }
-
-      .left-panel .narrative-section {
+      .left-panel .panel-section .collapse-btn {
         display: none;
       }
 
-      .mobile-drawer-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 4px 4px 6px 4px;
-        border-bottom: 1px solid var(--border-hairline);
-        margin-bottom: 2px;
+      .left-panel .panel-section .section-header {
+        cursor: default;
+        padding: 8px 12px;
+        flex-wrap: nowrap;
+        gap: 8px;
       }
 
-      .mobile-drawer-title {
-        font-size: 14px;
-        font-weight: 700;
-        color: var(--text-primary);
+      /* Keep mobile Narrative header on one crisp row: Step badge on left, Back/Next on right */
+      .left-panel .panel-section[data-section="narrative"] .section-title {
+        display: none;
+      }
+
+      .left-panel .panel-section .section-body {
+        padding: 8px 12px 12px 12px;
+      }
+
+      /* Touch target minimums (>= 44x44px) for buttons, nav, presets, sweeps, overrides */
+      .btn,
+      .btn-sm {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 8px 14px;
+        font-size: 13px;
+      }
+
+      .narrative-top-controls {
+        margin-bottom: 4px;
+      }
+
+      .step-dots {
+        width: 100%;
+        justify-content: space-between;
+        gap: 0;
+      }
+
+      .step-dot {
+        position: relative;
+        flex: 1 1 0;
+        width: auto;
+        min-width: 44px;
+        min-height: 44px;
+        height: 44px;
+        border: none;
+        background: transparent;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .step-dot.is-active {
+        width: auto;
+        background: transparent;
+        border-color: transparent;
+      }
+
+      .step-dot.is-visited {
+        background: transparent;
+      }
+
+      .step-dot::after {
+        content: '';
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border-strong);
+        background: var(--bg-subtle);
+        transition: width 160ms var(--ease-out), background-color 130ms var(--ease-out), border-color 130ms var(--ease-out);
+      }
+
+      .step-dot.is-active::after {
+        width: 24px;
+        background: var(--btn-primary-bg);
+        border-color: var(--color-blue);
+      }
+
+      .step-dot.is-visited::after {
+        background: var(--border-strong);
+      }
+
+      /* Domain tab: full-width canvas + stacked full-width sliders */
+      .domain-canvas-wrap {
+        width: 100%;
+        height: 176px;
+      }
+
+      .coord-sliders {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        margin-top: 10px;
+      }
+
+      .slider-row {
+        gap: 10px;
+      }
+
+      .sweep-btn {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
+        border-radius: 8px;
+      }
+
+      .sweep-btn svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      /* Enlarged range slider thumbs (>= 26px) + 44px vertical touch zone + 16px iOS anti-zoom */
+      input,
+      select {
+        font-size: 16px;
+      }
+
+      input[type="range"] {
+        height: 44px;
+        background: transparent;
+      }
+
+      input[type="range"]::-webkit-slider-runnable-track {
+        height: 6px;
+        border-radius: 999px;
+        background: var(--slider-track);
+      }
+
+      input[type="range"]::-webkit-slider-thumb {
+        width: 26px;
+        height: 26px;
+        margin-top: -10px;
+        border-width: 2.5px;
+      }
+
+      input[type="range"]::-moz-range-track {
+        height: 6px;
+        border-radius: 999px;
+        background: var(--slider-track);
+      }
+
+      input[type="range"]::-moz-range-thumb {
+        width: 26px;
+        height: 26px;
+        border-width: 2.5px;
+      }
+
+      /* Controls tab: presets & tri-state overrides */
+      .preset-pills {
+        gap: 8px;
+      }
+
+      .preset-pill {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 8px 10px;
+        font-size: 13px;
+      }
+
+      .override-toolbar {
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+
+      .override-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 10px;
+      }
+
+      .tri-seg {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        width: 100%;
+        padding: 3px;
+        gap: 4px;
+      }
+
+      .tri-btn {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 6px 8px;
+        font-size: 12.5px;
+      }
+
+      /* View tab: reparented #bottomDock styled cleanly inside bottom sheet */
+      #mobileViewDockHost .bottom-dock {
+        position: static;
+        transform: none;
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        padding: 0;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        width: 100%;
+      }
+
+      #mobileViewDockHost .dock-sep {
+        display: none;
+      }
+
+      #mobileViewDockHost .dock-group {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        padding: 10px;
+        border-radius: 8px;
+        background: var(--bg-subtle);
+        border: 1px solid var(--border-hairline);
+        white-space: normal;
+      }
+
+      #mobileViewDockHost .dock-label {
+        font-size: 12.5px;
+      }
+
+      #mobileViewDockHost .seg-control {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        width: 100%;
+        padding: 3px;
+        gap: 4px;
+      }
+
+      #mobileViewDockHost .seg-control[aria-label="Normal vector scaling"] {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      #mobileViewDockHost .seg-btn {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 8px 10px;
+        font-size: 12.5px;
+        background: var(--bg-surface);
+        border-color: var(--border-hairline);
+        color: var(--text-secondary);
+      }
+
+      #mobileViewDockHost .seg-btn.is-active {
+        background: var(--btn-primary-bg);
+        border-color: var(--btn-primary-border);
+        color: var(--btn-primary-text);
+      }
+
+      #mobileViewDockHost .dock-opacity-slider {
+        width: 100% !important;
+      }
+
+      #mobileViewDockHost #gridLinesBtn {
+        width: 100%;
+        min-height: 44px;
+        font-size: 13px;
+        border: 1px solid var(--border-hairline);
+        background: var(--bg-surface);
+      }
+
+      #mobileViewDockHost #gridLinesBtn.is-active {
+        background: var(--btn-primary-bg);
+        border-color: var(--btn-primary-border);
+        color: var(--btn-primary-text);
+      }
+    }
+
+    /* Compact single-row sheet bar for short mobile landscape screens */
+    @media (max-width: 899px) and (max-height: 500px) {
+      .topbar {
+        height: 48px;
+        min-height: 48px;
+      }
+
+      .mobile-sheet-bar {
+        flex-direction: row-reverse;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 8px;
+      }
+
+      .mobile-sheet-toggle-row {
+        border-bottom: none;
+        padding: 0;
+      }
+
+      .mobile-sheet-grip {
+        display: none;
+      }
+
+      .mobile-tab-strip {
+        flex: 1;
+        padding: 0;
       }
     }
   </style>
@@ -1429,25 +1874,38 @@
           </svg>
           <span id="themeToggleLabel">Light</span>
         </button>
-        <button id="resetViewBtn" type="button" class="btn btn-secondary">Reset View</button>
-        <button id="restartNarrativeBtn" type="button" class="btn btn-primary">Restart Narrative</button>
+        <button id="resetViewBtn" type="button" class="btn btn-secondary" aria-label="Reset View">Reset<span class="desktop-only-label"> View</span></button>
+        <button id="restartNarrativeBtn" type="button" class="btn btn-primary" aria-label="Restart Narrative">Restart<span class="desktop-only-label"> Narrative</span></button>
       </div>
     </header>
 
     <!-- Coupled 2D-to-3D Split Workspace -->
     <main class="workspace">
-      <!-- Backdrop for Mobile Control Drawer -->
-      <div id="drawerBackdrop" class="drawer-backdrop" aria-hidden="true"></div>
-
-      <!-- Left Panel (Desktop Sidebar / Mobile Collapsible Control Drawer) -->
-      <aside id="leftPanel" class="left-panel" aria-label="Lecture narrative and surface controls">
-        <div class="mobile-drawer-header">
-          <span class="mobile-drawer-title">Surface &amp; Domain Controls</span>
-          <button id="closeDrawerBtn" type="button" class="btn btn-secondary btn-sm">Done</button>
+      <!-- Left Panel (Desktop Sidebar >= 900px / Docked Collapsible Tabbed Bottom Sheet < 900px) -->
+      <aside id="leftPanel" class="left-panel" data-active-tab="narrative" aria-label="Lecture narrative and surface controls">
+        <!-- Mobile Persistent Bottom Sheet Bar (< 900px only) -->
+        <div id="mobileSheetBar" class="mobile-sheet-bar">
+          <div class="mobile-sheet-toggle-row">
+            <div class="mobile-sheet-grip" aria-hidden="true">
+              <span class="mobile-sheet-pill"></span>
+              <span id="mobileSheetStatus">Panel</span>
+            </div>
+            <button id="sheetCollapseBtn" type="button" class="sheet-collapse-btn" aria-expanded="true" aria-controls="leftPanelBody">
+              <span id="sheetCollapseLabel">Collapse Panel</span>
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="5 8 10 13 15 8"></polyline></svg>
+            </button>
+          </div>
+          <div class="mobile-tab-strip" role="tablist" aria-label="Control panel tabs">
+            <button type="button" role="tab" class="mobile-tab-btn is-active" data-mobile-tab-btn="narrative" aria-selected="true">Narrative</button>
+            <button type="button" role="tab" class="mobile-tab-btn" data-mobile-tab-btn="domain" aria-selected="false">Domain</button>
+            <button type="button" role="tab" class="mobile-tab-btn" data-mobile-tab-btn="controls" aria-selected="false">Controls</button>
+            <button type="button" role="tab" class="mobile-tab-btn" data-mobile-tab-btn="view" aria-selected="false">View</button>
+          </div>
         </div>
 
+        <div id="leftPanelBody" class="left-panel-body">
         <!-- 1. Guided Lecture Narrative Stepper Card -->
-        <section class="panel-section narrative-section" data-section="narrative">
+        <section class="panel-section narrative-section" data-section="narrative" data-mobile-tab="narrative">
           <div class="section-header">
             <div class="section-header-left">
               <h2 class="section-title">Lecture Narrative</h2>
@@ -1477,7 +1935,7 @@
         </section>
 
         <!-- 2. Coupled 2D Parameter Domain -->
-        <section class="panel-section" data-section="domain">
+        <section class="panel-section" data-section="domain" data-mobile-tab="domain">
           <div class="section-header">
             <div class="section-header-left">
               <h2 class="section-title">2D Parameter Domain <span class="math-inline">(u, v)</span></h2>
@@ -1544,7 +2002,7 @@
         </section>
 
         <!-- 3. Surface Preset Selector -->
-        <section class="panel-section is-collapsed" data-section="surface">
+        <section class="panel-section is-collapsed" data-section="surface" data-mobile-tab="controls">
           <div class="section-header">
             <div class="section-header-left">
               <h2 class="section-title">Surface Regime</h2>
@@ -1570,7 +2028,7 @@
         </section>
 
         <!-- 4. Visual Overlay Override Menu -->
-        <section class="panel-section is-collapsed" data-section="overlays">
+        <section class="panel-section is-collapsed" data-section="overlays" data-mobile-tab="controls">
           <div class="section-header">
             <div class="section-header-left">
               <h2 class="section-title">Visual Overlay Overrides</h2>
@@ -1682,7 +2140,7 @@
         </section>
 
         <!-- 5. Compact Live Calculus Readout Card -->
-        <section class="panel-section is-collapsed" data-section="readout">
+        <section class="panel-section is-collapsed" data-section="readout" data-mobile-tab="controls">
           <div class="section-header">
             <div class="section-header-left">
               <h2 class="section-title">Live Calculus Readout</h2>
@@ -1729,6 +2187,19 @@
             </div>
           </div>
         </section>
+
+        <!-- 6. Mobile View Controls Tab Host (hosts #bottomDock on < 900px; hidden on desktop) -->
+        <section id="mobileViewSection" class="panel-section mobile-view-section" data-section="view" data-mobile-tab="view">
+          <div class="section-header">
+            <div class="section-header-left">
+              <h2 class="section-title">3D Viewport &amp; Camera</h2>
+            </div>
+          </div>
+          <div class="section-body">
+            <div id="mobileViewDockHost"></div>
+          </div>
+        </section>
+        </div>
       </aside>
 
       <!-- Right Panel: Interactive 3D Space Viewport -->
@@ -1831,25 +2302,6 @@
           </div>
         </div>
       </section>
-
-      <!-- Mobile Compact Bottom Narrative Bar (< 960px) -->
-      <div id="mobileNarrativeBar" class="mobile-narrative-bar" aria-label="Mobile lecture narrative bar">
-        <div class="mobile-nav-row">
-          <div class="mobile-nav-left">
-            <button id="mobilePrevBtn" type="button" class="btn btn-secondary btn-sm">Back</button>
-            <span id="mobileStepCounter" class="section-badge">Step 1 of 7</span>
-            <button id="mobileNextBtn" type="button" class="btn btn-primary btn-sm">Next</button>
-          </div>
-          <div class="mobile-nav-right">
-            <button id="mobileToggleProseBtn" type="button" class="btn btn-secondary btn-sm" aria-expanded="true">Hide Note</button>
-            <button id="openDrawerBtn" type="button" class="btn btn-secondary btn-sm" aria-expanded="false">Controls</button>
-          </div>
-        </div>
-        <div class="mobile-step-body">
-          <div id="mobileStepTitle" class="mobile-step-title"></div>
-          <div id="mobileStepProse" class="mobile-step-prose"></div>
-        </div>
-      </div>
     </main>
   </div>
 
@@ -1913,8 +2365,8 @@
           readout: true
         },
         dockCollapsed: false,
-        mobileDrawerOpen: false,
-        mobileProseCollapsed: false,
+        mobileActiveTab: 'narrative',
+        mobileSheetCollapsed: false,
 
         sweep: {
           u: false,
@@ -3940,9 +4392,18 @@
           function resize() {
             if (!renderer || !camera) return;
             var rect = container.getBoundingClientRect();
+            if (rect.width < 20 || rect.height < 20) return;
             var w = Math.max(100, Math.floor(rect.width));
             var h = Math.max(100, Math.floor(rect.height));
-            renderer.setPixelRatio(getSafeDpr());
+            var dpr = getSafeDpr();
+            var targetW = Math.round(w * dpr);
+            var targetH = Math.round(h * dpr);
+            if (renderer.domElement.width === targetW &&
+                renderer.domElement.height === targetH &&
+                Math.abs(camera.aspect - w / h) < 1e-4) {
+              return;
+            }
+            renderer.setPixelRatio(dpr);
             camera.aspect = w / h;
             camera.updateProjectionMatrix();
             renderer.setSize(w, h);
@@ -4030,6 +4491,12 @@
               controls.dampingFactor = 0.07;
               controls.minDistance = 1.5;
               controls.maxDistance = 45;
+              if (THREE.TOUCH) {
+                controls.touches = {
+                  ONE: THREE.TOUCH.ROTATE,
+                  TWO: THREE.TOUCH.DOLLY_PAN
+                };
+              }
               controls.addEventListener('start', function () {
                 camAnim.active = false;
               });
@@ -4103,9 +4570,11 @@
           restartNarrativeBtn: document.getElementById('restartNarrativeBtn'),
 
           leftPanel: document.getElementById('leftPanel'),
-          drawerBackdrop: document.getElementById('drawerBackdrop'),
-          openDrawerBtn: document.getElementById('openDrawerBtn'),
-          closeDrawerBtn: document.getElementById('closeDrawerBtn'),
+          leftPanelBody: document.getElementById('leftPanelBody'),
+          sheetCollapseBtn: document.getElementById('sheetCollapseBtn'),
+          sheetCollapseLabel: document.getElementById('sheetCollapseLabel'),
+          mobileSheetStatus: document.getElementById('mobileSheetStatus'),
+          mobileViewDockHost: document.getElementById('mobileViewDockHost'),
 
           activeSurfaceBadge: document.getElementById('activeSurfaceBadge'),
           presetFormulaMain: document.getElementById('presetFormulaMain'),
@@ -4120,17 +4589,10 @@
           stepProse: document.getElementById('stepProse'),
           stepCheckText: document.getElementById('stepCheckText'),
 
-          mobileNarrativeBar: document.getElementById('mobileNarrativeBar'),
-          mobilePrevBtn: document.getElementById('mobilePrevBtn'),
-          mobileNextBtn: document.getElementById('mobileNextBtn'),
-          mobileStepCounter: document.getElementById('mobileStepCounter'),
-          mobileStepTitle: document.getElementById('mobileStepTitle'),
-          mobileStepProse: document.getElementById('mobileStepProse'),
-          mobileToggleProseBtn: document.getElementById('mobileToggleProseBtn'),
-
           overrideCountBadge: document.getElementById('overrideCountBadge'),
           resetOverridesBtn: document.getElementById('resetOverridesBtn'),
 
+          domainWrap: document.getElementById('domainWrap'),
           u0Slider: document.getElementById('u0Slider'),
           v0Slider: document.getElementById('v0Slider'),
           playUBtn: document.getElementById('playUBtn'),
@@ -4152,7 +4614,9 @@
           readoutSingularNote: document.getElementById('readoutSingularNote'),
           singularBadge: document.getElementById('singularBadge'),
 
+          viewport3d: document.getElementById('viewport3d'),
           bottomDockWrap: document.getElementById('bottomDockWrap'),
+          bottomDock: document.getElementById('bottomDock'),
           dockToggleBtn: document.getElementById('dockToggleBtn'),
           opacitySlider: document.getElementById('opacitySlider'),
           gridLinesBtn: document.getElementById('gridLinesBtn')
@@ -4319,13 +4783,9 @@
           el.nextStepBtn.disabled = idx >= total - 1;
           el.nextStepBtn.textContent = idx >= total - 1 ? 'End' : 'Next';
 
-          // Mobile bottom narrative bar bound to same SharedState
-          el.mobileStepCounter.textContent = counterText;
-          el.mobileStepTitle.innerHTML = step.titleHtml || step.title;
-          el.mobileStepProse.innerHTML = proseHtml;
-          el.mobilePrevBtn.disabled = idx <= 0;
-          el.mobileNextBtn.disabled = idx >= total - 1;
-          el.mobileNextBtn.textContent = idx >= total - 1 ? 'End' : 'Next';
+          if (el.mobileSheetStatus) {
+            el.mobileSheetStatus.textContent = counterText + ' · ' + MathEngine.getPreset(SharedState.presetKey).shortName;
+          }
 
           var dots = el.stepDots.querySelectorAll('.step-dot');
           for (var i = 0; i < dots.length; i++) {
@@ -4340,6 +4800,10 @@
           el.presetFormulaMain.innerHTML = preset.formulaHtml;
           el.presetFormulaDomain.innerHTML = preset.domainHtml;
           el.viewportSurfaceTitle.textContent = preset.name;
+          if (el.mobileSheetStatus) {
+            var total = NarrativeStoryboard.count();
+            el.mobileSheetStatus.textContent = 'Step ' + (SharedState.stepIndex + 1) + ' of ' + total + ' · ' + preset.shortName;
+          }
 
           var pills = document.querySelectorAll('[data-preset]');
           for (var i = 0; i < pills.length; i++) {
@@ -4491,16 +4955,69 @@
           syncGeometryAndReadouts();
         }
 
-        function setMobileDrawerOpen(open) {
-          SharedState.mobileDrawerOpen = Boolean(open);
-          el.leftPanel.classList.toggle('is-drawer-open', SharedState.mobileDrawerOpen);
-          el.drawerBackdrop.classList.toggle('is-open', SharedState.mobileDrawerOpen);
-          el.openDrawerBtn.setAttribute('aria-expanded', String(SharedState.mobileDrawerOpen));
-          if (SharedState.mobileDrawerOpen) {
-            window.setTimeout(function () {
+        function isMobileViewport() {
+          return window.innerWidth < 900;
+        }
+
+        function syncDockHost() {
+          if (!el.bottomDock || !el.bottomDockWrap || !el.mobileViewDockHost) return;
+          if (isMobileViewport()) {
+            if (el.bottomDock.parentNode !== el.mobileViewDockHost) {
+              el.mobileViewDockHost.appendChild(el.bottomDock);
+            }
+          } else {
+            if (el.bottomDock.parentNode !== el.bottomDockWrap) {
+              el.bottomDockWrap.appendChild(el.bottomDock);
+            }
+          }
+        }
+
+        function setMobileSheetCollapsed(collapsed) {
+          SharedState.mobileSheetCollapsed = Boolean(collapsed);
+          el.leftPanel.classList.toggle('is-sheet-collapsed', SharedState.mobileSheetCollapsed);
+          if (el.sheetCollapseBtn) {
+            el.sheetCollapseBtn.setAttribute('aria-expanded', String(!SharedState.mobileSheetCollapsed));
+          }
+          if (el.sheetCollapseLabel) {
+            el.sheetCollapseLabel.textContent = SharedState.mobileSheetCollapsed ? 'Expand Panel' : 'Collapse Panel';
+          }
+          Renderer.view3D.resize();
+          window.requestAnimationFrame(function () {
+            Renderer.view3D.resize();
+            if (!SharedState.mobileSheetCollapsed && SharedState.mobileActiveTab === 'domain') {
               Renderer.domain2D.resize();
               syncGeometryAndReadouts();
-            }, 60);
+            }
+          });
+        }
+
+        function setMobileTab(tabKey) {
+          if (!tabKey) return;
+          SharedState.mobileActiveTab = tabKey;
+          el.leftPanel.setAttribute('data-active-tab', tabKey);
+
+          var tabBtns = document.querySelectorAll('[data-mobile-tab-btn]');
+          for (var i = 0; i < tabBtns.length; i++) {
+            var active = tabBtns[i].getAttribute('data-mobile-tab-btn') === tabKey;
+            tabBtns[i].classList.toggle('is-active', active);
+            tabBtns[i].setAttribute('aria-selected', String(active));
+          }
+
+          if (SharedState.mobileSheetCollapsed) {
+            setMobileSheetCollapsed(false);
+          }
+
+          if (el.leftPanelBody) {
+            el.leftPanelBody.scrollTop = 0;
+          }
+
+          if (tabKey === 'domain') {
+            Renderer.domain2D.resize();
+            syncGeometryAndReadouts();
+            window.requestAnimationFrame(function () {
+              Renderer.domain2D.resize();
+              syncGeometryAndReadouts();
+            });
           }
         }
 
@@ -4533,7 +5050,7 @@
             });
           }
 
-          // Narrative Back / Next (Desktop + Mobile)
+          // Narrative Back / Next (Single-DOM across desktop & mobile)
           el.prevStepBtn.addEventListener('click', function (e) {
             e.stopPropagation();
             goToStep(SharedState.stepIndex - 1, false);
@@ -4542,31 +5059,24 @@
             e.stopPropagation();
             goToStep(SharedState.stepIndex + 1, false);
           });
-          el.mobilePrevBtn.addEventListener('click', function () { goToStep(SharedState.stepIndex - 1, false); });
-          el.mobileNextBtn.addEventListener('click', function () { goToStep(SharedState.stepIndex + 1, false); });
 
-          // Mobile narrative prose collapse toggle
-          el.mobileToggleProseBtn.addEventListener('click', function () {
-            SharedState.mobileProseCollapsed = !SharedState.mobileProseCollapsed;
-            el.mobileNarrativeBar.classList.toggle('is-prose-collapsed', SharedState.mobileProseCollapsed);
-            el.mobileToggleProseBtn.setAttribute('aria-expanded', String(!SharedState.mobileProseCollapsed));
-            el.mobileToggleProseBtn.textContent = SharedState.mobileProseCollapsed ? 'Show Note' : 'Hide Note';
-            window.setTimeout(function () { Renderer.view3D.resize(); }, 20);
-          });
+          // Mobile bottom sheet collapse/expand & 4-tab strip
+          if (el.sheetCollapseBtn) {
+            el.sheetCollapseBtn.addEventListener('click', function () {
+              setMobileSheetCollapsed(!SharedState.mobileSheetCollapsed);
+            });
+          }
 
-          // Mobile collapsible control drawer
-          el.openDrawerBtn.addEventListener('click', function () {
-            setMobileDrawerOpen(!SharedState.mobileDrawerOpen);
-          });
-          el.closeDrawerBtn.addEventListener('click', function () {
-            setMobileDrawerOpen(false);
-          });
-          el.drawerBackdrop.addEventListener('click', function () {
-            setMobileDrawerOpen(false);
-          });
+          var tabBtns = document.querySelectorAll('[data-mobile-tab-btn]');
+          for (var t = 0; t < tabBtns.length; t++) {
+            tabBtns[t].addEventListener('click', function () {
+              setMobileTab(this.getAttribute('data-mobile-tab-btn'));
+            });
+          }
 
-          // Collapsible left-panel sections (click chevron or anywhere on section header except Back/Next)
+          // Collapsible left-panel sections on desktop (>= 900px only; mobile tabs keep content expanded)
           function toggleSectionCollapse(key) {
+            if (isMobileViewport()) return;
             var sec = document.querySelector('[data-section="' + key + '"]');
             if (!sec) return;
             var btn = sec.querySelector('[data-collapse="' + key + '"]');
@@ -4584,6 +5094,7 @@
           var sectionHeaders = document.querySelectorAll('.panel-section .section-header');
           for (var s = 0; s < sectionHeaders.length; s++) {
             sectionHeaders[s].addEventListener('click', function (e) {
+              if (isMobileViewport()) return;
               if (e.target && e.target.closest('.narrative-nav-btns')) return;
               var sec = this.closest('[data-section]');
               if (sec) toggleSectionCollapse(sec.getAttribute('data-section'));
@@ -4687,23 +5198,49 @@
                 e.preventDefault();
                 goToStep(SharedState.stepIndex - 1, false);
               }
-            } else if (e.key === 'Escape' && SharedState.mobileDrawerOpen) {
-              setMobileDrawerOpen(false);
             }
           });
 
-          // Clean window resize & orientation change handling
-          var wasNarrow = window.innerWidth <= 960;
-          function handleViewportChange() {
-            var isNarrow = window.innerWidth <= 960;
-            if (!isNarrow && SharedState.mobileDrawerOpen) {
-              setMobileDrawerOpen(false);
+          // ResizeObserver for immediate WebGL & 2D domain canvas sizing on sheet collapse, tab activation, or rotation
+          if (typeof ResizeObserver === 'function') {
+            var ro3dRaf = 0;
+            var ro2dRaf = 0;
+
+            if (el.viewport3d) {
+              var viewportObserver = new ResizeObserver(function () {
+                if (ro3dRaf) return;
+                ro3dRaf = window.requestAnimationFrame(function () {
+                  ro3dRaf = 0;
+                  Renderer.view3D.resize();
+                });
+              });
+              viewportObserver.observe(el.viewport3d);
             }
+
+            if (el.domainWrap) {
+              var domainObserver = new ResizeObserver(function () {
+                if (ro2dRaf) return;
+                ro2dRaf = window.requestAnimationFrame(function () {
+                  ro2dRaf = 0;
+                  Renderer.domain2D.resize();
+                });
+              });
+              domainObserver.observe(el.domainWrap);
+            }
+          }
+
+          // Clean window resize & orientation change handling (900px desktop/mobile breakpoint)
+          var wasNarrow = isMobileViewport();
+          function handleViewportChange() {
+            var isNarrow = isMobileViewport();
+            syncDockHost();
             if (isNarrow !== wasNarrow) {
               wasNarrow = isNarrow;
-              setDockCollapsed(isNarrow);
               Renderer.resizeAll();
               Renderer.view3D.setCameraPreset(SharedState.cameraPreset, true);
+              if (!isNarrow) {
+                setDockCollapsed(SharedState.dockCollapsed);
+              }
             } else {
               Renderer.resizeAll();
             }
@@ -4718,6 +5255,7 @@
 
         function start() {
           buildStepDots();
+          syncDockHost();
           Renderer.view3D.init();
           Renderer.domain2D.init(function (isStart) {
             if (isStart) stopSweeps(true, true);
@@ -4725,11 +5263,7 @@
           });
           bindEvents();
 
-          // Collapse bottom dock by default on narrow mobile screens for uncluttered 3D view
-          if (window.innerWidth <= 960) {
-            setDockCollapsed(true);
-          }
-
+          setMobileTab(SharedState.mobileActiveTab);
           syncPresetUI();
           applyStepPointAndPatch(0);
           syncStepUI();
