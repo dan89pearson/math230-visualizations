@@ -1,0 +1,4760 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!-- TEMPLATE_SLOT: Page Title -->
+  <title>SHM &amp; Circular Motion — Interactive Lecture Visualization</title>
+
+  <!-- Google Fonts with safe system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap">
+
+  <style>
+    /* =====================================================================
+       LOCKED SHELL: THEME TOKENS (High-Contrast Dark Default + Light Theme)
+       ===================================================================== */
+    :root,
+    html[data-theme="dark"] {
+      /* Set to 4 for [Narrative | <Topic Tab> | Controls | Collapse],
+         or 3 for [Narrative | Controls | Collapse] on lightweight apps. */
+      --mobile-sheet-cols: 4;
+
+      --bg-app: #0f172a;
+      --bg-surface: #1e293b;
+      --bg-elevated: #253349;
+      --bg-inset: #0f172a;
+      --bg-canvas: #0b0f19;
+      --border-hairline: #334155;
+      --border-strong: #475569;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --btn-primary: #2563eb;
+      --btn-primary-hover: #1d4ed8;
+      --btn-primary-text: #ffffff;
+      --btn-ghost-hover: #2c3c55;
+
+      /* Saturated Math Element Colors (Dark) */
+      --math-blue: #1d6bff;
+      --math-green: #10d97a;
+      --math-red: #f43f5e;
+      --math-amber: #fbbf24;
+      --math-indigo: #6366f1;
+      --math-neutral: #64748b;
+
+      /* Solid / High-Opacity Floating Surfaces (opaque, no backdrop-filter) */
+      --overlay-bg: rgba(15, 23, 42, 0.92);
+      --dock-bg: rgba(30, 41, 59, 0.95);
+      --callout-bg: rgba(37, 99, 235, 0.12);
+      --callout-border: #3b82f6;
+      --warn-bg: #78350f;
+      --warn-border: #f59e0b;
+      --warn-text: #fef3c7;
+
+      --slider-track: #334155;
+      --slider-fill: #2563eb;
+      --slider-thumb: #f8fafc;
+      --slider-thumb-ring: #2563eb;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
+      --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.42);
+      --scrollbar-thumb: #475569;
+      color-scheme: dark;
+    }
+
+    html[data-theme="light"] {
+      --bg-app: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f8fafc;
+      --bg-inset: #f1f5f9;
+      --bg-canvas: #f4f7fb;
+      --border-hairline: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+
+      --btn-primary: #2563eb;
+      --btn-primary-hover: #1d4ed8;
+      --btn-primary-text: #ffffff;
+      --btn-ghost-hover: #e2e8f0;
+
+      /* Saturated Math Element Colors (Light) */
+      --math-blue: #0044dd;
+      --math-green: #059669;
+      --math-red: #dc2626;
+      --math-amber: #d97706;
+      --math-indigo: #4338ca;
+      --math-neutral: #94a3b8;
+
+      /* Solid / High-Opacity Floating Surfaces (opaque, no backdrop-filter) */
+      --overlay-bg: rgba(255, 255, 255, 0.94);
+      --dock-bg: rgba(255, 255, 255, 0.96);
+      --callout-bg: rgba(37, 99, 235, 0.08);
+      --callout-border: #2563eb;
+      --warn-bg: #fef3c7;
+      --warn-border: #d97706;
+      --warn-text: #78350f;
+
+      --slider-track: #cbd5e1;
+      --slider-fill: #2563eb;
+      --slider-thumb: #ffffff;
+      --slider-thumb-ring: #2563eb;
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-float: 0 8px 22px rgba(15, 23, 42, 0.14);
+      --scrollbar-thumb: #94a3b8;
+      color-scheme: light;
+    }
+
+    /* =====================================================================
+       LOCKED SHELL: BASE RESET & TYPOGRAPHY
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--btn-primary);
+      outline-offset: 2px;
+    }
+
+    /* STIX Two Text Mathematical Typography */
+    .math {
+      font-family: 'STIX Two Text', 'Cambria Math', 'Times New Roman', Georgia, serif;
+      font-size: 1.06em;
+      letter-spacing: 0.008em;
+      white-space: nowrap;
+    }
+
+    .math-inline {
+      font-family: 'STIX Two Text', 'Cambria Math', 'Times New Roman', Georgia, serif;
+      font-size: 1.05em;
+      letter-spacing: 0.005em;
+    }
+
+    .mvar {
+      font-style: italic;
+      font-weight: 400;
+    }
+
+    .mvec {
+      font-style: normal;
+      font-weight: 700;
+    }
+
+    .math sup, .math sub,
+    .math-inline sup, .math-inline sub {
+      font-size: 0.72em;
+      line-height: 0;
+    }
+
+    .math-int-op {
+      font-family: 'STIX Two Text', 'Cambria Math', 'Segoe UI Symbol', Georgia, serif;
+      font-size: 1.56em;
+      line-height: 1;
+      vertical-align: -0.14em;
+      font-weight: 400;
+    }
+
+    .math-int-sub {
+      display: inline-block;
+      font-size: 0.68em;
+      line-height: 1;
+      position: relative;
+      top: 0.98em;
+      margin-left: -0.10em;
+      margin-right: 0.22em;
+    }
+
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1.05;
+      font-size: 0.84em;
+      margin: 0 0.14em;
+    }
+
+    .math-frac-num {
+      display: block;
+      padding: 0 0.14em 0.08em;
+      border-bottom: 1px solid currentColor;
+    }
+
+    .math-frac-den {
+      display: block;
+      padding: 0.08em 0.14em 0;
+    }
+
+    .math-delim {
+      display: inline-block;
+      font-size: 1.52em;
+      font-weight: 300;
+      line-height: 1;
+      vertical-align: middle;
+    }
+
+    .narrative-prose .math-frac {
+      font-size: 0.78em;
+      margin: 0 0.10em;
+      vertical-align: middle;
+    }
+
+    .narrative-title .math-frac {
+      font-size: 0.76em;
+      margin: 0 0.12em;
+      vertical-align: middle;
+    }
+
+    .sign-pos { color: var(--math-green); }
+    .sign-neg { color: var(--math-red); }
+    .sign-zero { color: var(--text-secondary); }
+
+    /* IBM Plex Mono for compact structural UI indicators and tabular readouts */
+    .mono {
+      font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =====================================================================
+       LOCKED SHELL: ROOT & SLIM SINGLE-ROW HEADER (.topbar)
+       ===================================================================== */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-app);
+    }
+
+    .topbar {
+      flex: 0 0 auto;
+      height: 40px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: nowrap;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-hairline);
+      z-index: 20;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .topbar-brand {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      flex: 0 0 auto;
+    }
+
+    .topbar-subtitle {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+      flex-wrap: nowrap;
+    }
+
+    .topbar-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 4px 10px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .topbar-btn:hover {
+      background: var(--btn-ghost-hover);
+      border-color: var(--border-strong);
+    }
+
+    .topbar-btn.is-primary {
+      background: var(--btn-primary);
+      border-color: var(--btn-primary);
+      color: var(--btn-primary-text);
+    }
+
+    .topbar-btn.is-primary:hover {
+      background: var(--btn-primary-hover);
+      border-color: var(--btn-primary-hover);
+    }
+
+    .topbar-btn svg {
+      width: 14px;
+      height: 14px;
+      flex: 0 0 auto;
+      display: block;
+    }
+
+    .topbar-btn svg.theme-icon-sun { display: block; }
+    .topbar-btn svg.theme-icon-moon { display: none; }
+    html[data-theme="light"] .topbar-btn svg.theme-icon-sun { display: none; }
+    html[data-theme="light"] .topbar-btn svg.theme-icon-moon { display: block; }
+
+    /* =====================================================================
+       LOCKED SHELL: DESKTOP WORKSPACE SPLIT (>= 900px)
+       ===================================================================== */
+    .workspace {
+      display: flex;
+      flex-direction: row;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #leftPanel {
+      width: 452px;
+      flex: 0 0 452px;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--bg-app);
+      border-right: 1px solid var(--border-hairline);
+      scroll-behavior: smooth;
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) transparent;
+    }
+
+    #leftPanel::-webkit-scrollbar { width: 6px; }
+    #leftPanel::-webkit-scrollbar-track { background: transparent; }
+    #leftPanel::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 999px;
+    }
+
+    /* Hidden on desktop; shown on mobile < 900px */
+    .mobile-sheet-bar {
+      display: none;
+    }
+
+    /* Single-DOM Rule: display: contents on desktop so cards stack directly inside #leftPanel */
+    .left-panel-body {
+      display: contents;
+    }
+
+    /* =====================================================================
+       LOCKED SHELL: PANEL SECTION CARDS
+       ===================================================================== */
+    .panel-section {
+      display: flex;
+      flex-direction: column;
+      flex: 0 0 auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      min-height: 36px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-hairline);
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.14s ease;
+    }
+
+    .section-header:hover {
+      background: var(--bg-elevated);
+    }
+
+    .panel-section.is-collapsed .section-header {
+      border-bottom-color: transparent;
+    }
+
+    .panel-section.is-collapsed .section-body {
+      display: none;
+    }
+
+    .section-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .section-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.055em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .section-header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+
+    .section-meta-pill {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .section-meta-pill.has-overrides {
+      color: var(--btn-primary);
+      border-color: var(--btn-primary);
+    }
+
+    .collapse-btn {
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.16s ease, color 0.14s ease;
+    }
+
+    .collapse-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .collapse-btn svg {
+      width: 14px;
+      height: 14px;
+      display: block;
+    }
+
+    .panel-section.is-collapsed .collapse-btn {
+      transform: rotate(-90deg);
+    }
+
+    .section-body {
+      padding: 11px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* =====================================================================
+       LOCKED SHELL: CARD 1 — LECTURE NARRATIVE
+       ===================================================================== */
+    .narrative-header {
+      padding: 6px 10px 6px 12px;
+    }
+
+    #stepCounterBadge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .stepper-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .step-nav-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      transition: background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+    }
+
+    .step-nav-btn:hover:not(:disabled) {
+      background: var(--btn-ghost-hover);
+      border-color: var(--border-strong);
+    }
+
+    .step-nav-btn.is-next:not(:disabled) {
+      background: var(--btn-primary);
+      border-color: var(--btn-primary);
+      color: var(--btn-primary-text);
+    }
+
+    .step-nav-btn.is-next:hover:not(:disabled) {
+      background: var(--btn-primary-hover);
+      border-color: var(--btn-primary-hover);
+    }
+
+    .step-nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .narrative-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -0.012em;
+      color: var(--text-primary);
+    }
+
+    .narrative-prose {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.54;
+      color: var(--text-secondary);
+    }
+
+    /* Optional Formula Bridge Box inside Lecture Narrative */
+    .formula-bridge-box {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .formula-bridge-box.is-visible {
+      display: flex;
+    }
+
+    .formula-bridge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12.2px;
+      color: var(--text-primary);
+      line-height: 1.35;
+    }
+
+    .formula-bridge-row.is-total {
+      padding-top: 4px;
+      border-top: 1px dashed var(--border-hairline);
+      font-weight: 600;
+    }
+
+    .formula-align-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      column-gap: 6px;
+      row-gap: 6px;
+      width: 100%;
+      align-items: center;
+      font-size: 12.6px;
+      color: var(--text-primary);
+      line-height: 1.42;
+    }
+
+    .formula-align-lhs {
+      text-align: right;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .formula-align-rhs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .formula-sign-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .formula-sign-pill.is-pos {
+      background: rgba(22, 198, 79, 0.16);
+      color: var(--math-green);
+      border: 1px solid var(--math-green);
+    }
+
+    .formula-sign-pill.is-neg {
+      background: rgba(255, 59, 59, 0.15);
+      color: var(--math-red);
+      border: 1px solid var(--math-red);
+    }
+
+    .formula-sign-pill.is-zero {
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-muted);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .visual-check-box {
+      padding: 7px 10px;
+      border-radius: 6px;
+      border-left: 3px solid var(--callout-border);
+      background: var(--callout-bg);
+      font-size: 12.2px;
+      line-height: 1.44;
+      color: var(--text-primary);
+    }
+
+    .visual-check-label {
+      font-weight: 700;
+      color: var(--callout-border);
+      margin-right: 4px;
+    }
+
+    .narrative-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kbd-tag {
+      display: inline-block;
+      padding: 0 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-inset);
+      font-size: 10px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    /* =====================================================================
+       LOCKED SHELL: REUSABLE INTERACTIVE CONTROL PRIMITIVES
+       ===================================================================== */
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .control-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .control-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .control-value {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding: 1px 7px;
+      border-radius: 5px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"].styled-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 22px;
+      margin: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"].styled-slider::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        var(--slider-fill) 0%,
+        var(--slider-fill) var(--fill-pct, 0%),
+        var(--slider-track) var(--fill-pct, 0%),
+        var(--slider-track) 100%
+      );
+    }
+
+    input[type="range"].styled-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      margin-top: -5px;
+      border-radius: 50%;
+      background: var(--slider-thumb);
+      border: 2.5px solid var(--slider-thumb-ring);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease;
+    }
+
+    input[type="range"].styled-slider:hover::-webkit-slider-thumb {
+      transform: scale(1.1);
+    }
+
+    input[type="range"].styled-slider::-moz-range-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--slider-track);
+    }
+
+    input[type="range"].styled-slider::-moz-range-progress {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--slider-fill);
+    }
+
+    input[type="range"].styled-slider::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--slider-thumb);
+      border: 2.5px solid var(--slider-thumb-ring);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    .pill-group {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+      gap: 5px;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 29px;
+      padding: 0 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .pill-btn:hover {
+      background: var(--btn-ghost-hover);
+      color: var(--text-primary);
+    }
+
+    .pill-btn.is-active {
+      background: var(--btn-primary);
+      border-color: var(--btn-primary);
+      color: var(--btn-primary-text);
+    }
+
+    .explorer-divider {
+      height: 1px;
+      background: var(--border-hairline);
+      margin: 1px 0;
+    }
+
+    .action-btn-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 6px;
+    }
+
+    .play-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 31px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .play-btn:hover {
+      background: var(--btn-ghost-hover);
+      border-color: var(--border-strong);
+    }
+
+    .play-btn.is-playing {
+      background: var(--btn-primary);
+      border-color: var(--btn-primary);
+      color: var(--btn-primary-text);
+    }
+
+    .play-btn svg {
+      width: 13px;
+      height: 13px;
+      flex: 0 0 auto;
+    }
+
+    /* Optional Coupled 2D Canvas Slot (for coupled 2D-to-3D topics inside Card 2) */
+    .coupled-canvas-wrap {
+      width: 100%;
+      height: 210px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      overflow: hidden;
+      position: relative;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    /* =====================================================================
+       LOCKED SHELL: CARD 3 — REGIMES & EXAMPLES
+       ===================================================================== */
+    .regime-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .regime-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 10px;
+      text-align: left;
+      border-radius: 8px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .regime-btn:hover {
+      background: var(--btn-ghost-hover);
+      border-color: var(--border-strong);
+    }
+
+    .regime-btn.is-active {
+      border-color: var(--btn-primary);
+      background: var(--callout-bg);
+      box-shadow: inset 0 0 0 1px var(--btn-primary);
+    }
+
+    .regime-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .regime-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .regime-formula {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .regime-badge {
+      flex: 0 0 auto;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .regime-btn.is-active .regime-badge {
+      border-color: var(--btn-primary);
+      color: var(--text-primary);
+    }
+
+    /* =====================================================================
+       LOCKED SHELL: CARD 4 — VISUAL OVERLAY OVERRIDES (TRI-STATE)
+       ===================================================================== */
+    .override-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .override-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 6px;
+      border-radius: 7px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .override-label-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex: 0 0 auto;
+    }
+
+    .swatch-blue { background: var(--math-blue); }
+    .swatch-green { background: var(--math-green); }
+    .swatch-red { background: var(--math-red); }
+    .swatch-amber { background: var(--math-amber); }
+    .swatch-indigo { background: var(--math-indigo); }
+    .swatch-neutral { background: var(--math-neutral); }
+    .swatch-split-sign {
+      background: linear-gradient(135deg, var(--math-green) 0%, var(--math-green) 50%, var(--math-red) 50%, var(--math-red) 100%);
+    }
+    .swatch-split-pair {
+      background: linear-gradient(135deg, var(--math-amber) 0%, var(--math-amber) 50%, var(--math-indigo) 50%, var(--math-indigo) 100%);
+    }
+
+    .override-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .override-auto-state {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-left: 2px;
+    }
+
+    .tristate-group {
+      display: inline-grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-inset);
+      flex: 0 0 auto;
+    }
+
+    .tristate-btn {
+      height: 24px;
+      min-width: 44px;
+      padding: 0 6px;
+      border: none;
+      border-right: 1px solid var(--border-hairline);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .tristate-btn:last-child { border-right: none; }
+    .tristate-btn:hover { color: var(--text-primary); }
+
+    .tristate-btn.is-selected[data-mode="auto"] {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    .tristate-btn.is-selected[data-mode="on"] {
+      background: var(--math-green);
+      color: #ffffff;
+    }
+
+    .tristate-btn.is-selected[data-mode="off"] {
+      background: var(--math-red);
+      color: #ffffff;
+    }
+
+    .reset-overrides-btn {
+      width: 100%;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .reset-overrides-btn:hover {
+      background: var(--btn-ghost-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    /* =====================================================================
+       LOCKED SHELL: RIGHT PANEL VIEWPORT & OVERLAYS (opaque, no blur filter)
+       ===================================================================== */
+    .right-panel {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+      background: var(--bg-canvas);
+      overflow: hidden;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    #viewportCanvasWrap {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    #viewportCanvasWrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      overscroll-behavior: none;
+      cursor: grab;
+    }
+
+    #viewportCanvasWrap canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Orientation Legend (Top-Left, collapsed by default with compact toggle) */
+    .viewport-legend-wrap {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      max-width: 310px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .legend-toggle-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 25px;
+      padding: 0 9px;
+      border-radius: 7px;
+      background: var(--overlay-bg);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      box-shadow: var(--shadow-card);
+      transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .legend-toggle-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .legend-toggle-btn svg {
+      width: 11px;
+      height: 11px;
+      transition: transform 0.16s ease;
+    }
+
+    .viewport-legend-wrap.is-collapsed .legend-toggle-btn svg {
+      transform: rotate(-90deg);
+    }
+
+    .viewport-legend {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 9px;
+      background: var(--overlay-bg);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-float);
+      pointer-events: none;
+    }
+
+    .viewport-legend-wrap.is-collapsed .viewport-legend {
+      display: none;
+    }
+
+    .legend-regime-name {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      line-height: 1.25;
+    }
+
+    .legend-formula-row {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      margin-top: 2px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    .legend-dot-sep {
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      margin-top: 6px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      line-height: 1.3;
+      transition: opacity 0.16s ease;
+    }
+
+    .legend-item.is-dimmed {
+      opacity: 0.34;
+    }
+
+    .legend-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      flex: 0 0 auto;
+    }
+
+    /* Optional Floating Equation Pill Centered at Top of Viewport */
+    .viewport-formula-banner {
+      display: none;
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100% - 140px);
+      padding: 8px 18px 12px;
+      border-radius: 10px;
+      background: var(--overlay-bg);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-float);
+      color: var(--text-primary);
+      font-size: clamp(13px, 1.35vw, 16px);
+      font-weight: 600;
+      line-height: 1.35;
+      text-align: center;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 9;
+    }
+
+    .viewport-formula-banner.is-visible {
+      display: block;
+    }
+
+    /* Warning / Singularity Status Badge (hidden unless triggered) */
+    .singular-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      max-width: 360px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
+      box-shadow: var(--shadow-float);
+      z-index: 15;
+      display: none;
+    }
+
+    .singular-badge.is-visible {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* Desktop-Only Collapsible Floating Bottom Viewport Dock (no backdrop-filter) */
+    .bottom-dock-wrap {
+      position: absolute;
+      left: 50%;
+      bottom: 12px;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      z-index: 12;
+      max-width: calc(100% - 24px);
+    }
+
+    .dock-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 22px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      background: var(--dock-bg);
+      color: var(--text-muted);
+      font-size: 10.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-card);
+      transition: color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .dock-toggle-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .dock-toggle-btn svg {
+      width: 11px;
+      height: 11px;
+      transition: transform 0.16s ease;
+    }
+
+    .bottom-dock-wrap.is-collapsed .dock-toggle-btn svg {
+      transform: rotate(180deg);
+    }
+
+    .bottom-dock {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: var(--dock-bg);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-float);
+      white-space: nowrap;
+    }
+
+    .bottom-dock-wrap.is-collapsed .bottom-dock {
+      display: none;
+    }
+
+    .dock-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 20px;
+      background: var(--border-hairline);
+      flex: 0 0 auto;
+    }
+
+    .dock-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .dock-cam-btn {
+      height: 25px;
+      padding: 0 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .dock-cam-btn:hover {
+      background: var(--btn-ghost-hover);
+      border-color: var(--border-strong);
+    }
+
+    .dock-slider {
+      width: 82px !important;
+    }
+
+    .dock-val {
+      font-size: 11px;
+      color: var(--text-secondary);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    /* =====================================================================
+       LOCKED SHELL: MOBILE LAYOUT (< 900px) — 50/50 TABBED BOTTOM SHEET
+       ===================================================================== */
+    @media (max-width: 899px) {
+      .app-shell {
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+      }
+
+      .topbar {
+        height: 36px;
+        padding: 4px 10px;
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+
+      .topbar-brand {
+        font-size: 14px;
+      }
+
+      .topbar-subtitle,
+      .desktop-only-label {
+        display: none !important;
+      }
+
+      .topbar-btn {
+        height: 28px;
+        padding: 0 9px;
+        font-size: 12px;
+      }
+
+      #themeToggleBtn {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+      }
+
+      .workspace {
+        flex-direction: column;
+      }
+
+      .right-panel {
+        order: 1;
+        flex: 1 1 50%;
+        min-height: 0;
+        width: 100%;
+      }
+
+      /* Completely hide desktop floating dock on mobile */
+      .bottom-dock-wrap {
+        display: none !important;
+      }
+
+      .viewport-formula-banner {
+        top: 44px;
+        max-width: calc(100% - 14px);
+        padding: 5px 10px 8px;
+        font-size: clamp(9.5px, 2.75vw, 13.5px);
+        white-space: nowrap;
+      }
+
+      .viewport-formula-banner .math-frac {
+        margin: 0 0.08em;
+      }
+
+      /* Compact mobile orientation legend */
+      .viewport-legend-wrap {
+        top: 8px;
+        left: 8px;
+        max-width: 46%;
+        gap: 4px;
+      }
+
+      .legend-toggle-btn {
+        height: 24px;
+        padding: 0 8px;
+        font-size: 10.5px;
+      }
+
+      .viewport-legend {
+        padding: 5px 7px;
+        border-radius: 7px;
+      }
+
+      .legend-regime-name { font-size: 9.5px; }
+      .legend-formula-row { font-size: 10px; gap: 2px 5px; padding-bottom: 4px; }
+      .legend-dot-sep, .legend-item.is-dimmed { display: none; }
+      .legend-items { gap: 2px 6px; margin-top: 4px; }
+      .legend-item { font-size: 10px; gap: 4px; }
+      .legend-swatch { width: 7px; height: 7px; }
+
+      /* Mobile warning badge pinned as bottom banner inside .right-panel */
+      .singular-badge {
+        top: auto;
+        right: 8px;
+        left: 8px;
+        bottom: 8px;
+        max-width: none;
+        font-size: 11px;
+        padding: 6px 10px;
+      }
+
+      /* Permanently docked, collapsible, tabbed bottom sheet */
+      #leftPanel {
+        order: 2;
+        flex: 0 0 50%;
+        height: 50%;
+        max-height: 50%;
+        width: 100%;
+        padding: 0;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        gap: 0;
+        border-right: none;
+        border-top: 1px solid var(--border-strong);
+        background: var(--bg-app);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      #leftPanel.is-sheet-collapsed {
+        flex: 0 0 auto;
+        height: auto;
+        max-height: none;
+      }
+
+      #leftPanel.is-sheet-collapsed .left-panel-body {
+        display: none;
+      }
+
+      /* Ultra-thin single-row equal-column strip ending in inline Collapse/Expand */
+      .mobile-sheet-bar {
+        display: grid;
+        grid-template-columns: repeat(var(--mobile-sheet-cols, 4), 1fr);
+        gap: 4px;
+        min-height: 32px;
+        padding: 3px 6px;
+        flex: 0 0 auto;
+        background: var(--bg-surface);
+        border-bottom: 1px solid var(--border-hairline);
+        align-items: center;
+      }
+
+      #leftPanel.is-sheet-collapsed .mobile-sheet-bar {
+        border-bottom-color: transparent;
+      }
+
+      .mobile-tab-list {
+        display: contents;
+      }
+
+      .mobile-tab-btn,
+      #sheetCollapseBtn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        height: 26px;
+        padding: 0 4px;
+        border-radius: 5px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
+        min-width: 0;
+      }
+
+      .mobile-tab-btn.is-active {
+        background: var(--btn-primary);
+        color: var(--btn-primary-text);
+        border-color: var(--btn-primary);
+      }
+
+      #sheetCollapseBtn {
+        border-color: var(--border-hairline);
+        background: var(--bg-elevated);
+        color: var(--text-secondary);
+      }
+
+      #sheetCollapseBtn svg {
+        width: 12px;
+        height: 12px;
+        transition: transform 0.16s ease;
+      }
+
+      #leftPanel.is-sheet-collapsed #sheetCollapseBtn svg {
+        transform: rotate(180deg);
+      }
+
+      /* Scrollable sheet content body */
+      .left-panel-body {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 8px;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+      }
+
+      /* Tab-to-card Single-DOM visibility */
+      #leftPanel .panel-section { display: none; }
+      #leftPanel[data-active-tab="narrative"] .panel-section[data-mobile-tab="narrative"],
+      #leftPanel[data-active-tab="explore"] .panel-section[data-mobile-tab="explore"],
+      #leftPanel[data-active-tab="controls"] .panel-section[data-mobile-tab="controls"] {
+        display: flex;
+      }
+
+      /* Auto-expand all cards belonging to active tab & hide desktop chevrons */
+      #leftPanel .panel-section.is-collapsed .section-body { display: flex; }
+      #leftPanel .panel-section.is-collapsed .section-header { border-bottom-color: var(--border-hairline); }
+      .collapse-btn { display: none !important; }
+      .section-header { cursor: default; }
+      .section-header:hover { background: var(--bg-surface); }
+
+      /* Hide redundant "Lecture Narrative" title on mobile so badge + compact 26px Back/Next share one row */
+      #narrativeSection .section-title { display: none; }
+      #narrativeSection .narrative-header { padding: 5px 10px; min-height: 36px; }
+      .step-nav-btn { height: 26px; padding: 0 10px; font-size: 12px; }
+      .narrative-hint { display: none; }
+
+      .coupled-canvas-wrap { height: 176px; }
+
+      /* Touch Ergonomics: >= 44x44px hit targets for in-sheet interactive buttons */
+      .pill-btn,
+      .play-btn,
+      .regime-btn,
+      .tristate-btn,
+      .reset-overrides-btn {
+        min-height: 44px;
+        min-width: 44px;
+      }
+
+      .pill-btn { height: 44px; font-size: 13px; }
+      .play-btn { height: 44px; font-size: 12.5px; }
+      .regime-btn { padding: 10px 12px; }
+      .override-row { padding: 4px 6px; }
+      .tristate-btn { height: 44px; min-width: 44px; font-size: 11.5px; }
+      .reset-overrides-btn { height: 44px; font-size: 13px; }
+
+      /* Touch Ergonomics: 26x26px slider thumbs inside 44px-tall hit zones */
+      input[type="range"].styled-slider {
+        height: 44px;
+        font-size: 16px;
+      }
+
+      input[type="range"].styled-slider::-webkit-slider-runnable-track { height: 7px; }
+      input[type="range"].styled-slider::-webkit-slider-thumb {
+        width: 26px;
+        height: 26px;
+        margin-top: -9.5px;
+        border-width: 3px;
+      }
+
+      input[type="range"].styled-slider::-moz-range-track,
+      input[type="range"].styled-slider::-moz-range-progress { height: 7px; }
+      input[type="range"].styled-slider::-moz-range-thumb {
+        width: 26px;
+        height: 26px;
+        border-width: 3px;
+      }
+
+      input, select {
+        font-size: 16px;
+      }
+    }
+
+    /* =====================================================================
+       TEMPLATE_SLOT: Topic-Specific Compact Controls (SHM & Circular Motion)
+       ===================================================================== */
+    .phi-tick-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: -2px;
+      user-select: none;
+    }
+
+    .phi-tick-row span:nth-child(1) { text-align: left; }
+    .phi-tick-row span:nth-child(2) { text-align: center; padding-right: 12%; }
+    .phi-tick-row span:nth-child(3) { text-align: center; }
+    .phi-tick-row span:nth-child(4) { text-align: center; padding-left: 12%; }
+    .phi-tick-row span:nth-child(5) { text-align: right; }
+
+    .flip-action-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .flip-phase-btn {
+      width: 100%;
+      height: 32px;
+      gap: 7px;
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      background: var(--bg-elevated);
+    }
+
+    .flip-phase-btn:hover {
+      border-color: var(--math-indigo);
+      background: var(--btn-ghost-hover);
+    }
+
+    .flip-phase-sub {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .twin-inline-note {
+      display: none;
+      font-size: 11px;
+      color: var(--math-amber);
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      line-height: 1.35;
+    }
+
+    .twin-inline-note.is-visible {
+      display: block;
+    }
+
+    .canvas-interact-hint {
+      font-size: 11.2px;
+      line-height: 1.4;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .dock-speed-group {
+      display: inline-grid;
+      grid-template-columns: repeat(2, auto);
+      gap: 4px;
+    }
+
+    .dock-speed-btn {
+      height: 24px;
+      min-width: 38px;
+      padding: 0 7px;
+      font-size: 11px;
+    }
+
+    .dock-mini-slider {
+      width: 62px !important;
+    }
+
+    .dock-mini-val {
+      font-size: 11px;
+      color: var(--text-secondary);
+      min-width: 28px;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- LOCKED SHELL: Slim Single-Row Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <!-- TEMPLATE_SLOT: Topic Brand & Concise Math Subtitle -->
+        <span class="topbar-brand">SHM &amp; Circular Motion</span>
+        <span class="topbar-subtitle">
+          <span class="math"><span class="mvar">x</span>(<span class="mvar">t</span>) = <span class="mvar">A</span> cos(<span class="mvar">ωt</span> + <span class="mvar">φ</span>)</span> as the Horizontal Shadow of Uniform Circular Motion
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="themeToggleBtn" class="topbar-btn" aria-label="Toggle light or dark theme" title="Toggle Light / Dark Theme">
+          <!-- Sun icon (shown in dark mode to switch to light) -->
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <!-- Moon icon (shown in light mode to switch to dark) -->
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span id="themeToggleLabel" class="desktop-only-label">Light</span>
+        </button>
+        <button type="button" id="resetViewBtn" class="topbar-btn" title="Reset parameters for current step">
+          Reset<span class="desktop-only-label"> View</span>
+        </button>
+        <button type="button" id="restartNarrativeBtn" class="topbar-btn is-primary" title="Restart narrative at Step 1">
+          Restart<span class="desktop-only-label"> Narrative</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- LOCKED SHELL: Main Split Workspace (Desktop row / Mobile stacked column) -->
+    <main class="workspace">
+      <!-- Single-DOM Left Sidebar (Desktop 452px) / Docked Tabbed Bottom Sheet (Mobile 50%) -->
+      <aside id="leftPanel" data-active-tab="narrative" aria-label="Lecture controls">
+        <!-- Mobile-Only Ultra-Thin Sheet Bar (set --mobile-sheet-cols: 3 if removing middle tab) -->
+        <div class="mobile-sheet-bar">
+          <div class="mobile-tab-list" role="tablist" aria-label="Control sections">
+            <button type="button" class="mobile-tab-btn is-active" role="tab" aria-selected="true" data-tab="narrative">Narrative</button>
+            <!-- TEMPLATE_SLOT: Rename or remove this middle tab to match Card 2 -->
+            <button type="button" class="mobile-tab-btn" role="tab" aria-selected="false" data-tab="explore">Phase</button>
+            <button type="button" class="mobile-tab-btn" role="tab" aria-selected="false" data-tab="controls">Controls</button>
+          </div>
+          <button type="button" id="sheetCollapseBtn" aria-expanded="true" aria-label="Collapse control sheet">
+            <span id="sheetCollapseLabel">Collapse</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Single-DOM Panel Body (display: contents on desktop) -->
+        <div class="left-panel-body">
+          <!-- CARD 1: Lecture Narrative (Default Expanded on Desktop) -->
+          <section id="narrativeSection" class="panel-section" data-mobile-tab="narrative">
+            <div class="section-header narrative-header" data-toggle-section="narrativeSection">
+              <div class="section-header-left">
+                <span class="section-title">Lecture Narrative</span>
+                <!-- Automatically populated with "Step X of N" from NarrativeStoryboard.steps.length -->
+                <span id="stepCounterBadge" class="mono">Step 1 of 8</span>
+              </div>
+              <div class="section-header-right">
+                <div class="stepper-group">
+                  <button type="button" id="stepBackBtn" class="step-nav-btn" aria-label="Previous step">← Back</button>
+                  <button type="button" id="stepNextBtn" class="step-nav-btn is-next" aria-label="Next step">Next →</button>
+                </div>
+                <button type="button" class="collapse-btn" aria-label="Toggle Lecture Narrative section" aria-expanded="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="section-body">
+              <h2 id="narrativeTitle" class="narrative-title"></h2>
+              <p id="narrativeProse" class="narrative-prose"></p>
+              <div id="narrativeFormulaBox" class="formula-bridge-box" aria-live="polite"></div>
+              <div id="narrativeCheckWrap" class="visual-check-box">
+                <span class="visual-check-label">Visual check:</span>
+                <span id="narrativeCheck"></span>
+              </div>
+              <div class="narrative-hint">
+                <span>Drag rim: set φ · Drag wave: scrub t</span>
+                <span><span class="kbd-tag mono">←</span> <span class="kbd-tag mono">→</span> or clicker</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- CARD 2: Primary Topic Interactive Card (Default Expanded on Desktop) -->
+          <!-- TEMPLATE_SLOT: Phase & Playback controls -->
+          <section id="explorerSection" class="panel-section" data-mobile-tab="explore">
+            <div class="section-header" data-toggle-section="explorerSection">
+              <div class="section-header-left">
+                <span class="section-title">Phase &amp; Playback</span>
+              </div>
+              <div class="section-header-right">
+                <button type="button" class="collapse-btn" aria-label="Toggle Phase and Playback section" aria-expanded="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="section-body">
+              <!-- 1. Playback Row -->
+              <div class="action-btn-row">
+                <button type="button" id="playPauseBtn" class="play-btn">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                  <span>Play</span>
+                </button>
+                <button type="button" id="resetTimeBtn" class="play-btn" title="Jump back to t = 0">
+                  <span>Reset <span class="math-inline"><span class="mvar">t</span> = 0</span></span>
+                </button>
+              </div>
+
+              <!-- 2. Time Scrubber -->
+              <div class="control-row">
+                <div class="control-label-row">
+                  <label class="control-label" for="timeSlider">Elapsed Time <span class="math-inline"><span class="mvar">t</span></span></label>
+                  <span id="timeVal" class="control-value math">t = 0</span>
+                </div>
+                <input type="range" id="timeSlider" class="styled-slider" min="0" max="12.5663706" step="0.0261799" value="0">
+              </div>
+
+              <!-- 3. Phase Angle Control -->
+              <div class="control-row">
+                <div class="control-label-row">
+                  <label class="control-label" for="phiSlider">Phase Constant <span class="math-inline"><span class="mvar">φ</span></span></label>
+                  <span id="phiVal" class="control-value math">φ = 0</span>
+                </div>
+                <input type="range" id="phiSlider" class="styled-slider" min="-3.1415927" max="3.1415927" step="0.0523599" value="0">
+                <div class="phi-tick-row math" aria-hidden="true">
+                  <span>−π</span>
+                  <span>−π/2</span>
+                  <span>0</span>
+                  <span>+π/2</span>
+                  <span>+π</span>
+                </div>
+              </div>
+
+              <div class="explorer-divider"></div>
+
+              <!-- 4. Quick Phase Action -->
+              <div class="flip-action-wrap">
+                <button type="button" id="flipPhiBtn" class="pill-btn flip-phase-btn" title="Reflect φ across the horizontal axis (keeps x₀ identical, reverses v₀)">
+                  <span>Flip <span class="math-inline">±<span class="mvar">φ</span></span></span>
+                  <span class="flip-phase-sub">same <span class="math-inline"><span class="mvar">x</span><sub>0</sub></span>, opposite <span class="math-inline"><span class="mvar">v</span><sub>0</sub></span></span>
+                </button>
+                <div id="turningPointNote" class="twin-inline-note" aria-live="polite">
+                  Turning point (<span class="math-inline"><span class="mvar">x</span><sub>0</sub> = ±<span class="mvar">A</span></span>): no distinct opposite-phase twin.
+                </div>
+              </div>
+
+              <!-- 5. Direct Canvas Interaction Hint -->
+              <p class="canvas-interact-hint">
+                Drag the particle directly on the reference circle at <span class="math-inline"><span class="mvar">t</span> = 0</span> to set <span class="math-inline"><span class="mvar">φ</span></span>, or drag along the <span class="math-inline"><span class="mvar">x</span>(<span class="mvar">t</span>)</span> graph to scrub time <span class="math-inline"><span class="mvar">t</span></span>.
+              </p>
+            </div>
+          </section>
+
+          <!-- CARD 3: Regimes & Examples (Default Collapsed on Desktop; auto-rendered from MathEngine.REGIMES) -->
+          <section id="regimeSection" class="panel-section is-collapsed" data-mobile-tab="controls">
+            <div class="section-header" data-toggle-section="regimeSection">
+              <div class="section-header-left">
+                <span class="section-title">Regimes &amp; Examples</span>
+              </div>
+              <div class="section-header-right">
+                <span id="regimeHeaderBadge" class="section-meta-pill">φ = 0</span>
+                <button type="button" class="collapse-btn" aria-label="Toggle Regimes section" aria-expanded="false">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="section-body">
+              <div id="regimeGrid" class="regime-grid" role="group" aria-label="Topic regimes"></div>
+            </div>
+          </section>
+
+          <!-- CARD 4: Visual Overlay Overrides (Default Collapsed on Desktop; auto-rendered from OVERLAY_DEFS) -->
+          <section id="overrideSection" class="panel-section is-collapsed" data-mobile-tab="controls">
+            <div class="section-header" data-toggle-section="overrideSection">
+              <div class="section-header-left">
+                <span class="section-title">Visual Overlay Overrides</span>
+              </div>
+              <div class="section-header-right">
+                <span id="overrideCountBadge" class="section-meta-pill mono">All Auto</span>
+                <button type="button" class="collapse-btn" aria-label="Toggle Visual Overlay Overrides section" aria-expanded="false">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="section-body">
+              <div id="overrideList" class="override-list"></div>
+              <button type="button" id="resetOverridesBtn" class="reset-overrides-btn">Reset Overrides to Auto</button>
+            </div>
+          </section>
+        </div>
+      </aside>
+
+      <!-- LOCKED SHELL: Right Panel Primary Viewport -->
+      <section class="right-panel" aria-label="Interactive visualization viewport">
+        <div id="viewportCanvasWrap"></div>
+
+        <!-- Optional Floating Equation Banner (auto-shown when active step defines getViewportFormulaHTML) -->
+        <div id="viewportFormulaBanner" class="viewport-formula-banner math" aria-live="polite"></div>
+
+        <!-- Orientation Legend (Top-Left, collapsed by default with compact toggle) -->
+        <div id="viewportLegendWrap" class="viewport-legend-wrap is-collapsed">
+          <button type="button" id="legendToggleBtn" class="legend-toggle-btn" aria-expanded="false" aria-controls="viewportLegend" aria-label="Show or hide viewport legend">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+            <span>Legend</span>
+          </button>
+          <div id="viewportLegend" class="viewport-legend" aria-live="polite">
+            <div id="legendRegimeName" class="legend-regime-name"></div>
+            <div class="legend-formula-row">
+              <span id="legendFormula" class="math"></span>
+              <span id="legendFormulaSep" class="legend-dot-sep" aria-hidden="true">·</span>
+              <span id="legendSecondaryFormula" class="math"></span>
+            </div>
+            <!-- Auto-rendered from OVERLAY_DEFS -->
+            <div id="legendItems" class="legend-items"></div>
+          </div>
+        </div>
+
+        <!-- Warning / Singularity Status Badge (hidden unless numerical warning fires) -->
+        <div id="singularBadge" class="singular-badge" role="alert">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span id="singularBadgeText"></span>
+        </div>
+
+        <!-- Desktop-Only Collapsible Floating Bottom Dock -->
+        <div id="bottomDockWrap" class="bottom-dock-wrap">
+          <button type="button" id="dockToggleBtn" class="dock-toggle-btn" aria-expanded="true" aria-label="Toggle playback speed and visual scale dock">
+            <span>View Controls</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div class="bottom-dock" role="toolbar" aria-label="Playback speed and visual scale controls">
+            <!-- TEMPLATE_SLOT: Speed pills + secondary visual-scale sliders -->
+            <div class="dock-group">
+              <span class="dock-label">Speed</span>
+              <div id="speedPillGroup" class="pill-group dock-speed-group" role="group" aria-label="Playback speed">
+                <button type="button" class="pill-btn dock-speed-btn" data-speed="0.5">0.5×</button>
+                <button type="button" class="pill-btn dock-speed-btn is-active" data-speed="1">1×</button>
+              </div>
+            </div>
+            <div class="dock-sep" aria-hidden="true"></div>
+            <div class="dock-group">
+              <label class="dock-label math-inline" for="ampSlider"><span class="mvar">A</span></label>
+              <input type="range" id="ampSlider" class="styled-slider dock-mini-slider" min="0.60" max="1.00" step="0.05" value="1.00">
+              <span id="ampVal" class="dock-mini-val mono">1.0</span>
+            </div>
+            <div class="dock-sep" aria-hidden="true"></div>
+            <div class="dock-group">
+              <label class="dock-label math-inline" for="omegaSlider"><span class="mvar">ω</span></label>
+              <input type="range" id="omegaSlider" class="styled-slider dock-mini-slider" min="0.50" max="2.00" step="0.10" value="1.00">
+              <span id="omegaVal" class="dock-mini-val mono">1.0</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         SECTION 1: SharedState
+         ===================================================================== */
+      var OVERLAY_DEFS = [
+        { key: 'projection',   label: 'Projection Line & Shadow', swatch: 'swatch-neutral',    legendLabel: 'Projection Line & Shadow' },
+        { key: 'waveGraph',    label: 'Unrolling x(t) Wave',      swatch: 'swatch-blue',       legendLabel: 'Position Wave x(t)' },
+        { key: 'angleArc',     label: 'Phase & Angle Arcs',       swatch: 'swatch-indigo',     legendLabel: 'Phase φ & Angle ωt' },
+        { key: 'velVector',    label: 'Velocity Projection',      swatch: 'swatch-green',      legendLabel: 'Velocity v & Shadow v<sub>x</sub>' },
+        { key: 'accelVector',  label: 'Acceleration Projection',  swatch: 'swatch-red',        legendLabel: 'Centripetal a<sub>c</sub> & Shadow a<sub>x</sub>' },
+        { key: 'turningZones', label: 'Turning Points (±A)',      swatch: 'swatch-amber',      legendLabel: 'Turning Points x = ±A' },
+        { key: 'twinGhost',    label: 'Opposite-Phase Twin (−φ)', swatch: 'swatch-split-pair', legendLabel: 'Primary (+φ) vs. Twin (−φ)' }
+      ];
+
+      function createDefaultOverrides() {
+        var map = {};
+        for (var i = 0; i < OVERLAY_DEFS.length; i++) {
+          map[OVERLAY_DEFS[i].key] = 'auto';
+        }
+        return map;
+      }
+
+      var SharedState = {
+        theme: 'dark',
+        stepIndex: 0,
+        regime: 'released',
+        userPinnedRegime: false,
+
+        /* TEMPLATE_SLOT: Topic-specific interactive parameters */
+        params: {
+          t: 0,
+          phi: 0,
+          A: 1.0,
+          omega: 1.0,
+          speed: 1.0,
+          isPlaying: false
+        },
+
+        // Tri-state overlay overrides ('auto' | 'on' | 'off'), auto-populated from OVERLAY_DEFS
+        overrides: createDefaultOverrides(),
+
+        // Mobile sheet UI state
+        activeMobileTab: 'narrative',
+        sheetCollapsed: false,
+
+        // Status warning message (null when healthy)
+        warningMessage: null,
+
+        getEffectiveOverlays: function () {
+          var step = NarrativeStoryboard.steps[this.stepIndex];
+          var result = {};
+          for (var i = 0; i < OVERLAY_DEFS.length; i++) {
+            var k = OVERLAY_DEFS[i].key;
+            var ov = this.overrides[k];
+            if (ov === 'on') result[k] = true;
+            else if (ov === 'off') result[k] = false;
+            else result[k] = Boolean(step.overlays && step.overlays[k]);
+          }
+          return result;
+        },
+
+        countActiveOverrides: function () {
+          var n = 0;
+          for (var i = 0; i < OVERLAY_DEFS.length; i++) {
+            if (this.overrides[OVERLAY_DEFS[i].key] !== 'auto') n++;
+          }
+          return n;
+        },
+
+        resetOverrides: function () {
+          for (var i = 0; i < OVERLAY_DEFS.length; i++) {
+            this.overrides[OVERLAY_DEFS[i].key] = 'auto';
+          }
+        }
+      };
+
+      /* =====================================================================
+         SECTION 2: MathEngine
+         ===================================================================== */
+      var MathEngine = (function () {
+        var PI = Math.PI;
+        var TWO_PI = 2 * Math.PI;
+        var EPS = 1e-6;
+        var hasNumericalFault = false;
+
+        var REGIMES = {
+          released: {
+            key: 'released',
+            name: 'Released at +A',
+            shortName: 'φ = 0',
+            phi: 0,
+            formulaHTML: '<span class="mvar">x</span>(<span class="mvar">t</span>) = <span class="mvar">A</span> cos(<span class="mvar">ωt</span>)',
+            badgeHTML: '<span class="mvar">x</span><sub>0</sub> = +<span class="mvar">A</span>, <span class="mvar">v</span><sub>0</sub> = 0'
+          },
+          launched: {
+            key: 'launched',
+            name: 'Launched from x = 0',
+            shortName: 'φ = −π/2',
+            phi: -PI / 2,
+            formulaHTML: '<span class="mvar">x</span>(<span class="mvar">t</span>) = <span class="mvar">A</span> cos(<span class="mvar">ωt</span> − π/2) = <span class="mvar">A</span> sin(<span class="mvar">ωt</span>)',
+            badgeHTML: '<span class="mvar">x</span><sub>0</sub> = 0, <span class="mvar">v</span><sub>0</sub> &gt; 0'
+          },
+          midstroke: {
+            key: 'midstroke',
+            name: 'Mid-Stroke Start',
+            shortName: 'φ = +π/3',
+            phi: PI / 3,
+            formulaHTML: '<span class="mvar">x</span>(<span class="mvar">t</span>) = <span class="mvar">A</span> cos(<span class="mvar">ωt</span> + π/3)',
+            badgeHTML: '<span class="mvar">x</span><sub>0</sub> = +<span class="mvar">A</span>/2, <span class="mvar">v</span><sub>0</sub> &lt; 0'
+          },
+          opposite: {
+            key: 'opposite',
+            name: 'Opposite Start',
+            shortName: 'φ = π',
+            phi: PI,
+            formulaHTML: '<span class="mvar">x</span>(<span class="mvar">t</span>) = <span class="mvar">A</span> cos(<span class="mvar">ωt</span> + π) = −<span class="mvar">A</span> cos(<span class="mvar">ωt</span>)',
+            badgeHTML: '<span class="mvar">x</span><sub>0</sub> = −<span class="mvar">A</span>, <span class="mvar">v</span><sub>0</sub> = 0'
+          }
+        };
+
+        var REGIME_ORDER = ['released', 'launched', 'midstroke', 'opposite'];
+
+        var STANDARD_ANGLES = [
+          { val: -PI,         label: '−π',    unsigned: 'π' },
+          { val: -5 * PI / 6, label: '−5π/6', unsigned: '5π/6' },
+          { val: -3 * PI / 4, label: '−3π/4', unsigned: '3π/4' },
+          { val: -2 * PI / 3, label: '−2π/3', unsigned: '2π/3' },
+          { val: -PI / 2,     label: '−π/2',  unsigned: 'π/2' },
+          { val: -PI / 3,     label: '−π/3',  unsigned: 'π/3' },
+          { val: -PI / 4,     label: '−π/4',  unsigned: 'π/4' },
+          { val: -PI / 6,     label: '−π/6',  unsigned: 'π/6' },
+          { val: 0,           label: '0',     unsigned: '0' },
+          { val: PI / 6,      label: '+π/6',  unsigned: 'π/6' },
+          { val: PI / 4,      label: '+π/4',  unsigned: 'π/4' },
+          { val: PI / 3,      label: '+π/3',  unsigned: 'π/3' },
+          { val: PI / 2,      label: '+π/2',  unsigned: 'π/2' },
+          { val: 2 * PI / 3,  label: '+2π/3', unsigned: '2π/3' },
+          { val: 3 * PI / 4,  label: '+3π/4', unsigned: '3π/4' },
+          { val: 5 * PI / 6,  label: '+5π/6', unsigned: '5π/6' },
+          { val: PI,          label: 'π',     unsigned: 'π' }
+        ];
+
+        function clamp(v, lo, hi) {
+          return v < lo ? lo : (v > hi ? hi : v);
+        }
+
+        function easeOutCubic(t) {
+          var u = clamp(t, 0.0, 1.0);
+          return 1.0 - Math.pow(1.0 - u, 3.0);
+        }
+
+        /**
+         * Normalize angle into (-π, π], avoiding -0.
+         */
+        function normalizePhi(rad) {
+          var a = rad % TWO_PI;
+          if (a <= -PI) a += TWO_PI;
+          if (a > PI) a -= TWO_PI;
+          if (Math.abs(a) < 1e-9) return 0;
+          if (Math.abs(Math.abs(a) - PI) < 1e-6) return PI;
+          return a;
+        }
+
+        /**
+         * Soft magnetic snapping within tolDeg (default 4 deg) of multiples of π/6 and π/4.
+         */
+        function snapPhiSoft(rad, tolDeg) {
+          var a = normalizePhi(rad);
+          var tol = (tolDeg || 4) * PI / 180;
+          var best = a;
+          var bestDist = tol;
+          for (var i = 0; i < STANDARD_ANGLES.length; i++) {
+            var target = STANDARD_ANGLES[i].val;
+            var diff = Math.abs(a - target);
+            if (diff > PI) diff = TWO_PI - diff;
+            if (diff < bestDist) {
+              bestDist = diff;
+              best = target;
+            }
+          }
+          if (Math.abs(best + PI) < 1e-6) return PI;
+          return best;
+        }
+
+        /**
+         * Exact fractional-π formatting when near standard angles; signed decimal radians otherwise.
+         */
+        function formatPhiValue(phi) {
+          var tol = 0.025;
+          for (var i = 0; i < STANDARD_ANGLES.length; i++) {
+            if (Math.abs(phi - STANDARD_ANGLES[i].val) <= tol) {
+              return STANDARD_ANGLES[i].label;
+            }
+          }
+          var sign = phi >= 0 ? '+' : '−';
+          return sign + Math.abs(phi).toFixed(2) + ' rad';
+        }
+
+        /**
+         * Clean symbolic elapsed-time label relative to period T = 2π/ω.
+         */
+        function formatTimeLabel(t, omega) {
+          var w = omega || 1;
+          var T = TWO_PI / w;
+          var u = t / T; // in [0, 2]
+          var fracs = [
+            { v: 0.00, str: '0' },
+            { v: 0.25, str: 'T/4' },
+            { v: 0.50, str: 'T/2' },
+            { v: 0.75, str: '3T/4' },
+            { v: 1.00, str: 'T' },
+            { v: 1.25, str: '5T/4' },
+            { v: 1.50, str: '3T/2' },
+            { v: 1.75, str: '7T/4' },
+            { v: 2.00, str: '2T' }
+          ];
+          for (var i = 0; i < fracs.length; i++) {
+            if (Math.abs(u - fracs[i].v) < 0.015) {
+              return 't = ' + fracs[i].str;
+            }
+          }
+          return 't = ' + u.toFixed(2) + ' T';
+        }
+
+        function isTurningPointPhi(phi) {
+          return Math.abs(Math.sin(phi)) < 0.03;
+        }
+
+        function findMatchingRegime(phi) {
+          for (var i = 0; i < REGIME_ORDER.length; i++) {
+            var k = REGIME_ORDER[i];
+            var r = REGIMES[k];
+            var diff = Math.abs(phi - r.phi);
+            if (diff > PI) diff = TWO_PI - diff;
+            if (diff < 0.015) return k;
+          }
+          return null;
+        }
+
+        function getPeriod(omega) {
+          return TWO_PI / (omega || 1.0);
+        }
+
+        function getMaxTime(omega) {
+          return 2 * getPeriod(omega);
+        }
+
+        /**
+         * Exact closed-form SHM & Uniform Circular Motion kinematics for primary (+φ) and twin (-φ).
+         */
+        function evalState(t, phi, A, omega) {
+          var theta = omega * t + phi;
+          var cosT = Math.cos(theta);
+          var sinT = Math.sin(theta);
+
+          var x = A * cosT;
+          var y = A * sinT;
+          var vx = -A * omega * sinT;
+          var vy = A * omega * cosT;
+          var ax = -A * omega * omega * cosT;
+          var ay = -A * omega * omega * sinT;
+
+          var thetaTwin = omega * t - phi;
+          var cosTw = Math.cos(thetaTwin);
+          var sinTw = Math.sin(thetaTwin);
+
+          var xTwin = A * cosTw;
+          var yTwin = A * sinTw;
+          var vxTwin = -A * omega * sinTw;
+          var vyTwin = A * omega * cosTw;
+
+          if (!Number.isFinite(x) || !Number.isFinite(vx) || !Number.isFinite(ax) ||
+              !Number.isFinite(xTwin) || !Number.isFinite(vxTwin)) {
+            hasNumericalFault = true;
+          }
+
+          return {
+            theta: theta,
+            x: x,
+            y: y,
+            vx: vx,
+            vy: vy,
+            ax: ax,
+            ay: ay,
+            thetaTwin: thetaTwin,
+            xTwin: xTwin,
+            yTwin: yTwin,
+            vxTwin: vxTwin,
+            vyTwin: vyTwin
+          };
+        }
+
+        function buildDynamicCosineHTML(phi) {
+          var phiStr = formatPhiValue(phi);
+          if (phiStr === '0') {
+            return '<span class="mvar">x</span>(<span class="mvar">t</span>) = <span class="mvar">A</span> cos(<span class="mvar">ωt</span>)';
+          }
+          if (phiStr === 'π' || phiStr === '−π') {
+            return '<span class="mvar">x</span>(<span class="mvar">t</span>) = <span class="mvar">A</span> cos(<span class="mvar">ωt</span> + π) = −<span class="mvar">A</span> cos(<span class="mvar">ωt</span>)';
+          }
+          if (phiStr === '−π/2') {
+            return '<span class="mvar">x</span>(<span class="mvar">t</span>) = <span class="mvar">A</span> cos(<span class="mvar">ωt</span> − π/2) = <span class="mvar">A</span> sin(<span class="mvar">ωt</span>)';
+          }
+          if (phiStr.charAt(0) === '−') {
+            return '<span class="mvar">x</span>(<span class="mvar">t</span>) = <span class="mvar">A</span> cos(<span class="mvar">ωt</span> − ' + phiStr.slice(1) + ')';
+          }
+          var cleanPos = phiStr.charAt(0) === '+' ? phiStr.slice(1) : phiStr;
+          return '<span class="mvar">x</span>(<span class="mvar">t</span>) = <span class="mvar">A</span> cos(<span class="mvar">ωt</span> + ' + cleanPos + ')';
+        }
+
+        /**
+         * Analytical self-check across all four regimes on initialization.
+         */
+        function runSelfCheck() {
+          hasNumericalFault = false;
+          var tol = 1e-12;
+          var A = 1.0;
+          var omega = 1.0;
+          var sampleTimes = [0, 0.7, 1.9, 3.4, 5.1];
+
+          for (var i = 0; i < REGIME_ORDER.length; i++) {
+            var reg = REGIMES[REGIME_ORDER[i]];
+            var phi = reg.phi;
+
+            var s0 = evalState(0, phi, A, omega);
+            if (Math.abs(s0.x - A * Math.cos(phi)) > tol) hasNumericalFault = true;
+            if (Math.abs(s0.vx - (-A * omega * Math.sin(phi))) > tol) hasNumericalFault = true;
+            if (Math.abs(s0.xTwin - s0.x) > tol) hasNumericalFault = true;
+            if (Math.abs(s0.vxTwin + s0.vx) > tol) hasNumericalFault = true;
+
+            for (var j = 0; j < sampleTimes.length; j++) {
+              var st = evalState(sampleTimes[j], phi, A, omega);
+              if (Math.abs(st.ax + omega * omega * st.x) > tol) {
+                hasNumericalFault = true;
+              }
+            }
+          }
+          return !hasNumericalFault;
+        }
+
+        return {
+          PI: PI,
+          TWO_PI: TWO_PI,
+          EPS: EPS,
+          REGIMES: REGIMES,
+          REGIME_ORDER: REGIME_ORDER,
+          clamp: clamp,
+          easeOutCubic: easeOutCubic,
+          normalizePhi: normalizePhi,
+          snapPhiSoft: snapPhiSoft,
+          formatPhiValue: formatPhiValue,
+          formatTimeLabel: formatTimeLabel,
+          isTurningPointPhi: isTurningPointPhi,
+          findMatchingRegime: findMatchingRegime,
+          getPeriod: getPeriod,
+          getMaxTime: getMaxTime,
+          evalState: evalState,
+          buildDynamicCosineHTML: buildDynamicCosineHTML,
+          runSelfCheck: runSelfCheck,
+          flagFault: function () { hasNumericalFault = true; },
+          consumeFault: function () {
+            var f = hasNumericalFault;
+            hasNumericalFault = false;
+            return f;
+          }
+        };
+      })();
+
+      /* =====================================================================
+         SECTION 3: NarrativeStoryboard (8-Step Deterministic Lecture Sequence)
+         ===================================================================== */
+      var NarrativeStoryboard = (function () {
+        var PI = Math.PI;
+
+        var steps = [
+          {
+            id: 'baseline-circle',
+            title: 'Uniform Circular Motion',
+            defaultRegime: 'released',
+            forceRegimeOnEnter: true,
+            params: { t: 0, phi: 0, A: 1.0, omega: 1.0, isPlaying: true },
+            autoPlay: true,
+            overlays: {
+              projection: false,
+              waveGraph: false,
+              angleArc: false,
+              velVector: false,
+              accelVector: false,
+              turningZones: false,
+              twinGhost: false
+            },
+            getFormulaHTML: null,
+            getViewportFormulaHTML: null,
+            prose: 'Start with the simplest possible repeating motion: a blue dot orbiting a circle of radius <span class="math-inline"><span class="mvar">A</span></span> at perfectly steady angular speed <span class="math-inline"><span class="mvar">ω</span></span>. Nothing speeds up, nothing slows down, and every equal tick of the clock sweeps out the exact same angle. Yet hidden inside this effortless rotation is the entire mathematics of a mass oscillating on a spring.',
+            check: 'Confirm the blue dot glides smoothly around the circle at constant speed with zero pauses.'
+          },
+          {
+            id: 'horizontal-shadow',
+            title: 'The Horizontal Shadow',
+            defaultRegime: 'released',
+            forceRegimeOnEnter: false,
+            params: { t: 0, phi: 0, A: 1.0, omega: 1.0, isPlaying: true },
+            autoPlay: true,
+            overlays: {
+              projection: true,
+              waveGraph: false,
+              angleArc: false,
+              velVector: false,
+              accelVector: false,
+              turningZones: true,
+              twinGhost: false
+            },
+            getFormulaHTML: function () {
+              return '<div class="formula-bridge-row"><span class="math"><span class="mvar">x</span>(<span class="mvar">t</span>) = <span class="mvar">A</span> cos(<span class="mvar">θ</span>)</span></div>';
+            },
+            getViewportFormulaHTML: null,
+            prose: 'Now drop a vertical dashed line straight down onto a horizontal mass-spring track. Notice the illusion: even though the orbiting dot never changes speed, its shadow on the track slows gently to a halt at the amber turning rails <span class="math-inline"><span class="mvar">x</span> = ±<span class="mvar">A</span></span> and whips fastest across the center. Near the left and right edges, the circle runs nearly vertically, so horizontal progress stalls.',
+            check: 'Watch the mass block linger near the amber rails while crossing <span class="math-inline"><span class="mvar">x</span> = 0</span> at top speed.'
+          },
+          {
+            id: 'unrolling-wave',
+            title: 'Unrolling the Cosine Wave',
+            defaultRegime: 'released',
+            forceRegimeOnEnter: false,
+            params: { t: 0, phi: 0, A: 1.0, omega: 1.0, isPlaying: true },
+            autoPlay: true,
+            overlays: {
+              projection: true,
+              waveGraph: true,
+              angleArc: true,
+              velVector: false,
+              accelVector: false,
+              turningZones: false,
+              twinGhost: false
+            },
+            getFormulaHTML: function () {
+              return '<div class="formula-bridge-row"><span class="math"><span class="mvar">x</span>(<span class="mvar">t</span>) = <span class="mvar">A</span> cos(<span class="mvar">ωt</span>)</span></div>';
+            },
+            getViewportFormulaHTML: null,
+            prose: 'Next, record that horizontal shadow over time on the right-hand graph. As the indigo angle <span class="math-inline"><span class="mvar">ωt</span></span> sweeps steadily counterclockwise from the positive <span class="math-inline"><span class="mvar">x</span></span>-axis, the shadow’s coordinate <span class="math-inline"><span class="mvar">x</span> = <span class="mvar">A</span> cos(<span class="mvar">ωt</span>)</span> unrolls into a smooth blue cosine wave. One complete revolution of <span class="math-inline">2π</span> radians on the circle matches one full period <span class="math-inline"><span class="mvar">T</span></span> on the wave.',
+            check: 'Follow the playhead dot as one full orbit around the circle traces one peak-to-peak cycle.'
+          },
+          {
+            id: 'velocity-projection',
+            title: 'Velocity as a Sideways Shadow',
+            defaultRegime: 'released',
+            forceRegimeOnEnter: false,
+            params: { t: 0, phi: 0, A: 1.0, omega: 1.0, isPlaying: true },
+            autoPlay: true,
+            overlays: {
+              projection: true,
+              waveGraph: true,
+              angleArc: false,
+              velVector: true,
+              accelVector: false,
+              turningZones: true,
+              twinGhost: false
+            },
+            getFormulaHTML: function () {
+              return '<div class="formula-bridge-row"><span class="math"><span class="mvar">v</span><sub>x</sub>(<span class="mvar">t</span>) = −<span class="mvar">Aω</span> sin(<span class="mvar">ωt</span>)</span></div>';
+            },
+            getViewportFormulaHTML: null,
+            prose: 'Attach the green tangential velocity arrow to the orbiting particle. Because it is always tangent to the rim, its horizontal shadow gives the block’s velocity <span class="math-inline"><span class="mvar">v</span><sub>x</sub></span>. At the amber turning points <span class="math-inline"><span class="mvar">x</span> = ±<span class="mvar">A</span></span>, the green arrow points straight up or down, casting zero shadow, so the block pauses. At the top and bottom of the circle, the arrow lies completely flat, giving maximum speed <span class="math-inline"><span class="mvar">Aω</span></span> through equilibrium.',
+            check: 'Watch the green arrow on the mass vanish at <span class="math-inline"><span class="mvar">x</span> = ±<span class="mvar">A</span></span> and match the green slope on the wave.'
+          },
+          {
+            id: 'acceleration-projection',
+            title: 'Why Acceleration Mirrors Position',
+            defaultRegime: 'released',
+            forceRegimeOnEnter: false,
+            params: { t: 0, phi: 0, A: 1.0, omega: 1.0, isPlaying: true },
+            autoPlay: true,
+            overlays: {
+              projection: true,
+              waveGraph: true,
+              angleArc: false,
+              velVector: false,
+              accelVector: true,
+              turningZones: false,
+              twinGhost: false
+            },
+            getFormulaHTML: function () {
+              return '<div class="formula-bridge-row"><span class="math"><span class="mvar">a</span><sub>x</sub>(<span class="mvar">t</span>) = −<span class="mvar">ω</span><sup>2</sup> <span class="mvar">x</span>(<span class="mvar">t</span>)</span></div>';
+            },
+            getViewportFormulaHTML: null,
+            prose: 'For uniform circular motion, the red centripetal acceleration arrow has constant length <span class="math-inline"><span class="mvar">Aω</span><sup>2</sup></span> and always aims straight back toward the center. Project that inward arrow horizontally onto the track: whenever the block is right of center, the red shadow pulls left, and its length grows strictly in proportion to <span class="math-inline"><span class="mvar">x</span></span>. That geometric shadow is the defining simple harmonic law <span class="math-inline"><span class="mvar">a</span><sub>x</sub> = −<span class="mvar">ω</span><sup>2</sup><span class="mvar">x</span></span>.',
+            check: 'Verify the red arrow on the block always points toward <span class="math-inline"><span class="mvar">x</span> = 0</span> and hits maximum length at <span class="math-inline">±<span class="mvar">A</span></span>.'
+          },
+          {
+            id: 'phase-constant',
+            title: 'Setting the Starting Angle φ',
+            defaultRegime: 'launched',
+            forceRegimeOnEnter: true,
+            params: { t: 0, phi: -PI / 2, A: 1.0, omega: 1.0, isPlaying: false },
+            autoPlay: false,
+            overlays: {
+              projection: true,
+              waveGraph: true,
+              angleArc: true,
+              velVector: true,
+              accelVector: false,
+              turningZones: false,
+              twinGhost: false
+            },
+            getFormulaHTML: function (state) {
+              var phiText = MathEngine.formatPhiValue(state.params.phi);
+              return '<div class="formula-bridge-row">' +
+                '<span class="math">' + MathEngine.buildDynamicCosineHTML(state.params.phi) + '</span>' +
+                '<span class="section-meta-pill math">φ = ' + phiText + '</span>' +
+              '</div>';
+            },
+            getViewportFormulaHTML: function () {
+              return 'Initial angle <span class="mvar">φ</span> shifts where the clock starts at <span class="mvar">t</span> = 0';
+            },
+            prose: 'Real oscillators rarely start from rest at <span class="math-inline">+<span class="mvar">A</span></span>. Here the clock begins at <span class="math-inline"><span class="mvar">t</span> = 0</span> with the indigo phase angle set to <span class="math-inline"><span class="mvar">φ</span> = −π/2</span> at the bottom of the circle. The block sits at <span class="math-inline"><span class="mvar">x</span> = 0</span>, but the green velocity arrow points fully to the right, shifting the cosine curve into a sine wave. Drag the dot on the circle or adjust <span class="math-inline"><span class="mvar">φ</span></span> to see how any starting state rotates the initial angle.',
+            check: 'Drag the particle around the rim at <span class="math-inline"><span class="mvar">t</span> = 0</span> and watch the blue wave slide horizontally without changing amplitude.'
+          },
+          {
+            id: 'phase-ambiguity',
+            title: 'The ±φ Ambiguity: Why x<sub>0</sub> Is Not Enough',
+            defaultRegime: 'midstroke',
+            forceRegimeOnEnter: true,
+            params: { t: 0, phi: PI / 3, A: 1.0, omega: 1.0, isPlaying: false },
+            autoPlay: false,
+            overlays: {
+              projection: true,
+              waveGraph: true,
+              angleArc: true,
+              velVector: true,
+              accelVector: false,
+              turningZones: false,
+              twinGhost: true
+            },
+            getFormulaHTML: function (state) {
+              var phiText = MathEngine.formatPhiValue(state.params.phi);
+              return '<div class="formula-bridge-row">' +
+                '<span class="math"><span class="mvar">x</span><sub>0</sub> = <span class="mvar">A</span> cos(+<span class="mvar">φ</span>) = <span class="mvar">A</span> cos(−<span class="mvar">φ</span>)</span>' +
+                '<span class="section-meta-pill math">φ = ' + phiText + '</span>' +
+              '</div>';
+            },
+            getViewportFormulaHTML: function () {
+              return 'Same starting position <span class="mvar">x</span><sub>0</sub>, two points on the circle';
+            },
+            prose: 'Suppose you only know the block starts at <span class="math-inline"><span class="mvar">x</span><sub>0</sub> = +<span class="mvar">A</span>/2</span> when <span class="math-inline"><span class="mvar">t</span> = 0</span>. Trace the vertical dashed line upward from the block: it intersects the circle twice, once in the top half at indigo <span class="math-inline">+<span class="mvar">φ</span> = +π/3</span> and once in the bottom half at amber <span class="math-inline">−<span class="mvar">φ</span> = −π/3</span>. Because <span class="math-inline">cos(+<span class="mvar">φ</span>)</span> equals <span class="math-inline">cos(−<span class="mvar">φ</span>)</span>, both angles place the block at the exact same starting position, yet their green velocity arrows aim in opposite directions.',
+            check: 'Look at the vertical chord linking the indigo and amber dots straight down to the single mass block at <span class="math-inline"><span class="mvar">x</span><sub>0</sub> = +<span class="mvar">A</span>/2</span>.'
+          },
+          {
+            id: 'resolving-phase',
+            title: 'Resolving ±φ with Initial Velocity',
+            defaultRegime: 'midstroke',
+            forceRegimeOnEnter: false,
+            params: { t: 0, phi: PI / 3, A: 1.0, omega: 1.0, isPlaying: true },
+            autoPlay: true,
+            overlays: {
+              projection: true,
+              waveGraph: true,
+              angleArc: true,
+              velVector: true,
+              accelVector: false,
+              turningZones: false,
+              twinGhost: true
+            },
+            getFormulaHTML: function (state) {
+              var s0 = MathEngine.evalState(0, state.params.phi, state.params.A, state.params.omega);
+              var pillCls = 'is-zero';
+              var pillTxt = 'v₀ = 0';
+              if (s0.vx > 0.03) {
+                pillCls = 'is-pos';
+                pillTxt = 'v₀ > 0';
+              } else if (s0.vx < -0.03) {
+                pillCls = 'is-neg';
+                pillTxt = 'v₀ < 0';
+              }
+              return '<div class="formula-bridge-row">' +
+                '<span class="math"><span class="mvar">v</span><sub>0</sub> = −<span class="mvar">Aω</span> sin(<span class="mvar">φ</span>)</span>' +
+                '<span class="formula-sign-pill ' + pillCls + '">' + pillTxt + ' · picks semicircle</span>' +
+              '</div>';
+            },
+            getViewportFormulaHTML: function () {
+              return 'Top half (+<span class="mvar">φ</span>): <span class="mvar">v</span><sub>0</sub> &lt; 0 &nbsp;|&nbsp; Bottom half (−<span class="mvar">φ</span>): <span class="mvar">v</span><sub>0</sub> &gt; 0';
+            },
+            prose: 'Let both twins run forward from <span class="math-inline"><span class="mvar">t</span> = 0</span> and watch their waves immediately split apart. Because the orbit always turns counterclockwise, the upper-semicircle indigo dot (<span class="math-inline">+<span class="mvar">φ</span></span>) heads left with <span class="math-inline"><span class="mvar">v</span><sub>0</sub> &lt; 0</span> and slopes downward on the <span class="math-inline"><span class="mvar">x</span>(<span class="mvar">t</span>)</span> graph, while its lower-semicircle amber twin (<span class="math-inline">−<span class="mvar">φ</span></span>) heads right with <span class="math-inline"><span class="mvar">v</span><sub>0</sub> &gt; 0</span> and slopes upward. Together, <span class="math-inline"><span class="mvar">x</span><sub>0</sub></span> and the sign of <span class="math-inline"><span class="mvar">v</span><sub>0</sub></span> lock in a single unique phase constant <span class="math-inline"><span class="mvar">φ</span></span>.',
+            check: 'Click <strong>Flip ±φ</strong> at <span class="math-inline"><span class="mvar">t</span> = 0</span> to swap which wave rises and which falls while <span class="math-inline"><span class="mvar">x</span><sub>0</sub></span> stays pinned.'
+          }
+        ];
+
+        return {
+          steps: steps,
+          getCount: function () { return steps.length; }
+        };
+      })();
+
+      /* =====================================================================
+         SECTION 4: Renderer (Pure 2D High-DPI HTML5 Canvas, On-Demand + Play)
+         ===================================================================== */
+      var Renderer = (function () {
+        var container = null;
+        var canvas = null;
+        var ctx = null;
+        var resizeObserver = null;
+
+        var isReady = false;
+        var width = 1;
+        var height = 1;
+        var dpr = 1;
+
+        var rafId = null;
+        var resizeRafId = null;
+        var dirty = true;
+        var lastFrameTime = 0;
+
+        // Smooth UI transition state (non-idle only while settling)
+        var waveSplit = 0;        // 0 = centered circle, 1 = 46/54 split
+        var projReveal = 0;       // 0 = centered circle (no track), 1 = circle + track
+        var flipPulse = 0;        // 1 -> 0 brief reflection highlight
+
+        // Live theme colors read from CSS variables
+        var colors = {};
+
+        // Computed geometry cache for pointer hit-testing
+        var layout = {
+          cx: 0,
+          cy: 0,
+          R_unit: 80,
+          R: 80,
+          trackY: 0,
+          waveRect: null,
+          isCompact: false
+        };
+
+        // Pointer drag state
+        var dragState = null; // { pointerId, mode: 'phi' | 'orbit-t' | 'wave', prevAngle }
+
+        // Callbacks into UIController
+        var onAnimSync = null;
+        var onPointerInteract = null;
+        var onStatusWarning = null;
+
+        function hexToRgba(colorStr, alpha) {
+          var s = String(colorStr || '').trim();
+          if (s.charAt(0) === '#') {
+            var hex = s.slice(1);
+            if (hex.length === 3) {
+              hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+            }
+            var r = parseInt(hex.slice(0, 2), 16);
+            var g = parseInt(hex.slice(2, 4), 16);
+            var b = parseInt(hex.slice(4, 6), 16);
+            if (!isNaN(r) && !isNaN(g) && !isNaN(b)) {
+              return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+            }
+          }
+          var m = s.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+          if (m) {
+            return 'rgba(' + m[1] + ',' + m[2] + ',' + m[3] + ',' + alpha + ')';
+          }
+          return s;
+        }
+
+        function readThemeColors() {
+          var cs = getComputedStyle(document.documentElement);
+          var get = function (name, fallback) {
+            var v = cs.getPropertyValue(name);
+            return v ? v.trim() : fallback;
+          };
+          var isLight = SharedState.theme === 'light';
+          colors = {
+            isLight: isLight,
+            bgCanvas: get('--bg-canvas', isLight ? '#f4f7fb' : '#0b0f19'),
+            bgSurface: get('--bg-surface', isLight ? '#ffffff' : '#1e293b'),
+            bgElevated: get('--bg-elevated', isLight ? '#f8fafc' : '#253349'),
+            borderHairline: get('--border-hairline', isLight ? '#cbd5e1' : '#334155'),
+            borderStrong: get('--border-strong', isLight ? '#94a3b8' : '#475569'),
+            textPrimary: get('--text-primary', isLight ? '#0f172a' : '#f8fafc'),
+            textSecondary: get('--text-secondary', isLight ? '#334155' : '#cbd5e1'),
+            textMuted: get('--text-muted', isLight ? '#64748b' : '#94a3b8'),
+            blue: get('--math-blue', isLight ? '#0044dd' : '#1d6bff'),
+            green: get('--math-green', isLight ? '#059669' : '#10d97a'),
+            red: get('--math-red', isLight ? '#dc2626' : '#f43f5e'),
+            amber: get('--math-amber', isLight ? '#d97706' : '#fbbf24'),
+            indigo: get('--math-indigo', isLight ? '#4338ca' : '#6366f1'),
+            neutral: get('--math-neutral', isLight ? '#94a3b8' : '#64748b'),
+            gridLine: isLight ? 'rgba(148, 163, 184, 0.28)' : 'rgba(71, 85, 105, 0.34)',
+            axisLine: isLight ? 'rgba(71, 85, 105, 0.65)' : 'rgba(148, 163, 184, 0.56)',
+            circleRim: isLight ? 'rgba(51, 65, 85, 0.45)' : 'rgba(148, 163, 184, 0.46)',
+            springStroke: isLight ? '#475569' : '#94a3b8',
+            wallFill: isLight ? '#e2e8f0' : '#1e293b',
+            wallStroke: isLight ? '#64748b' : '#64748b',
+            pillBg: isLight ? 'rgba(255, 255, 255, 0.90)' : 'rgba(15, 23, 42, 0.88)'
+          };
+        }
+
+        function applyTheme() {
+          readThemeColors();
+          markSceneDirty();
+        }
+
+        function computeLayout(ov) {
+          var isMobile = window.innerWidth < 900;
+          var bannerEl = document.getElementById('viewportFormulaBanner');
+          var bannerVis = bannerEl && bannerEl.classList.contains('is-visible');
+          var dockWrap = document.getElementById('bottomDockWrap');
+          var dockExpanded = !isMobile && dockWrap && !dockWrap.classList.contains('is-collapsed');
+
+          var padL = isMobile ? 12 : 24;
+          var padR = isMobile ? 14 : 28;
+          var padT = bannerVis ? (isMobile ? 74 : 62) : (isMobile ? 36 : 42);
+          var padB = isMobile ? 14 : (dockExpanded ? 74 : 38);
+
+          var availW = Math.max(120, width - padL - padR);
+          var availH = Math.max(120, height - padT - padB);
+          var isCompact = width < 560 || height < 360;
+
+          var s = waveSplit; // 0 -> centered 100%, 1 -> 46/54 split
+          var gap = isCompact ? 16 : 26;
+          var splitLeftW = availW * 0.46 - gap * 0.5;
+          var leftZoneW = availW * (1 - s) + splitLeftW * s;
+          var leftZoneX = padL;
+
+          // Upper circle sub-zone vs lower mass-spring track sub-zone
+          var p = projReveal; // 0 -> centered circle only, 1 -> upper 70% circle + lower 30% track
+          var upperH = availH * (1 - 0.30 * p);
+          var lowerH = availH * (0.30 * p);
+
+          var cx = leftZoneX + leftZoneW * 0.5;
+          // Slightly shift cx right when track is visible so the left wall at -1.35 A balances neatly
+          var wallShift = p * Math.min(18, leftZoneW * 0.04);
+          cx += wallShift;
+
+          var cy = padT + upperH * 0.5;
+          var trackY = padT + upperH + Math.max(24, lowerH * 0.52);
+
+          // Scale R_unit so circle + wall (-1.35) + velocity arrows (0.48) + labels never clip
+          var maxRByW = (leftZoneW * 0.5 - wallShift * 0.4) / 1.54;
+          var maxRByH = (upperH * 0.5) / 1.46;
+          var R_unit = Math.max(28, Math.min(maxRByW, maxRByH, isMobile ? 120 : 155));
+          var R = R_unit * SharedState.params.A;
+
+          var waveRect = null;
+          if (s > 0.02 || ov.waveGraph) {
+            var wLeft = padL + splitLeftW + gap;
+            var wW = Math.max(80, availW - splitLeftW - gap);
+            var plotPadL = isCompact ? 28 : 36;
+            var plotPadR = isCompact ? 12 : 18;
+            var plotPadT = isCompact ? 18 : 24;
+            var plotPadB = isCompact ? 26 : 32;
+            var plotTop = padT + plotPadT;
+            var plotH = Math.max(60, availH - plotPadT - plotPadB);
+            // Align wave vertical center and ±1 scale nicely within right zone
+            var waveCy = plotTop + plotH * 0.5;
+            var waveAmpUnit = Math.min(plotH * 0.44, R_unit * 1.15);
+            waveRect = {
+              outerX: wLeft,
+              outerY: padT,
+              outerW: wW,
+              outerH: availH,
+              x: wLeft + plotPadL,
+              y: waveCy - waveAmpUnit,
+              w: Math.max(50, wW - plotPadL - plotPadR),
+              h: waveAmpUnit * 2,
+              cy: waveCy,
+              ampUnit: waveAmpUnit
+            };
+          }
+
+          layout = {
+            cx: cx,
+            cy: cy,
+            R_unit: R_unit,
+            R: R,
+            trackY: trackY,
+            waveRect: waveRect,
+            isCompact: isCompact,
+            padT: padT,
+            padB: padB
+          };
+        }
+
+        /* ----- Crisp 2D Drawing Primitives ----- */
+
+        function drawArrow(x1, y1, x2, y2, color, lineWidth, headLen, alpha) {
+          var dx = x2 - x1;
+          var dy = y2 - y1;
+          var len = Math.hypot(dx, dy);
+          if (len < 1.5) return; // True 1:1 scaling: vanishes smoothly with no artificial floor
+
+          var hl = Math.min(headLen || 9, len * 0.55);
+          var hw = hl * 0.52;
+          var ux = dx / len;
+          var uy = dy / len;
+          var bx = x2 - ux * hl;
+          var by = y2 - uy * hl;
+
+          ctx.save();
+          if (alpha !== undefined) ctx.globalAlpha = alpha;
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = lineWidth || 2.4;
+          ctx.lineCap = 'round';
+
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(bx, by);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(x2, y2);
+          ctx.lineTo(bx - uy * hw, by + ux * hw);
+          ctx.lineTo(bx + uy * hw, by - ux * hw);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        function drawMathLabel(base, sub, x, y, color, fontSize, align, italic) {
+          var fs = fontSize || (layout.isCompact ? 11.5 : 13.5);
+          var fontStyle = (italic !== false ? 'italic ' : '') + '600 ';
+          ctx.save();
+          ctx.font = fontStyle + fs + "px 'STIX Two Text', Georgia, serif";
+          ctx.fillStyle = color;
+          ctx.textBaseline = 'middle';
+
+          var baseW = ctx.measureText(base).width;
+          var subFs = fs * 0.72;
+          var subW = 0;
+          if (sub) {
+            ctx.font = '600 ' + subFs + "px 'STIX Two Text', Georgia, serif";
+            subW = ctx.measureText(sub).width;
+          }
+          var totalW = baseW + subW;
+          var startX = x;
+          if (align === 'center') startX = x - totalW * 0.5;
+          else if (align === 'right') startX = x - totalW;
+
+          ctx.textAlign = 'left';
+          ctx.font = fontStyle + fs + "px 'STIX Two Text', Georgia, serif";
+          ctx.fillText(base, startX, y);
+          if (sub) {
+            ctx.font = '600 ' + subFs + "px 'STIX Two Text', Georgia, serif";
+            ctx.fillText(sub, startX + baseW + 0.5, y + fs * 0.28);
+          }
+          ctx.restore();
+        }
+
+        function drawLabelPill(text, x, y, borderColor, textColor) {
+          var fs = layout.isCompact ? 10 : 11.5;
+          ctx.save();
+          ctx.font = "600 " + fs + "px 'Plus Jakarta Sans', sans-serif";
+          var tw = ctx.measureText(text).width;
+          var pw = tw + 12;
+          var ph = fs + 8;
+          var px = x - pw * 0.5;
+          var py = y - ph * 0.5;
+          var r = 5;
+
+          ctx.beginPath();
+          ctx.moveTo(px + r, py);
+          ctx.lineTo(px + pw - r, py);
+          ctx.quadraticCurveTo(px + pw, py, px + pw, py + r);
+          ctx.lineTo(px + pw, py + ph - r);
+          ctx.quadraticCurveTo(px + pw, py + ph, px + pw - r, py + ph);
+          ctx.lineTo(px + r, py + ph);
+          ctx.quadraticCurveTo(px, py + ph, px, py + ph - r);
+          ctx.lineTo(px, py + r);
+          ctx.quadraticCurveTo(px, py, px + r, py);
+          ctx.closePath();
+
+          ctx.fillStyle = colors.pillBg;
+          ctx.fill();
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = borderColor;
+          ctx.stroke();
+
+          ctx.fillStyle = textColor;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, x, y + 0.5);
+          ctx.restore();
+        }
+
+        function drawSpring(xStart, xEnd, y, ampPx, coils) {
+          var span = xEnd - xStart;
+          if (span < 12) return;
+          var lead = Math.min(10, span * 0.14);
+          var coilSpan = span - 2 * lead;
+          var n = coils || 10;
+          var step = coilSpan / n;
+
+          ctx.save();
+          ctx.strokeStyle = colors.springStroke;
+          ctx.lineWidth = layout.isCompact ? 1.8 : 2.1;
+          ctx.lineJoin = 'round';
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(xStart, y);
+          ctx.lineTo(xStart + lead, y);
+          for (var i = 0; i < n; i++) {
+            var xA = xStart + lead + (i + 0.25) * step;
+            var xB = xStart + lead + (i + 0.75) * step;
+            ctx.lineTo(xA, y - ampPx);
+            ctx.lineTo(xB, y + ampPx);
+          }
+          ctx.lineTo(xEnd - lead, y);
+          ctx.lineTo(xEnd, y);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        function drawLeftZone(st, ov) {
+          var cx = layout.cx;
+          var cy = layout.cy;
+          var Ru = layout.R_unit;
+          var R = layout.R;
+          var trackY = layout.trackY;
+          var A = SharedState.params.A;
+          var omega = SharedState.params.omega;
+          var phi = SharedState.params.phi;
+          var t = SharedState.params.t;
+          var isCompact = layout.isCompact;
+
+          var px = cx + st.x * Ru;
+          var py = cy - st.y * Ru;
+          var p0x = cx + A * Math.cos(phi) * Ru;
+          var p0y = cy - A * Math.sin(phi) * Ru;
+
+          var twinActive = Boolean(ov.twinGhost);
+          var isTurnPhi = MathEngine.isTurningPointPhi(phi);
+          var tx = cx + st.xTwin * Ru;
+          var ty = cy - st.yTwin * Ru;
+
+          var showTrack = projReveal > 0.02;
+          var trackAlpha = projReveal;
+
+          // 1. Turning-point amber rails (behind circle & track)
+          if (ov.turningZones) {
+            var railTop = cy - R - (isCompact ? 12 : 16);
+            var railBot = showTrack ? (trackY + (isCompact ? 20 : 26)) : (cy + R + (isCompact ? 12 : 16));
+            ctx.save();
+            ctx.strokeStyle = hexToRgba(colors.amber, 0.58);
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.moveTo(cx + R, railTop);
+            ctx.lineTo(cx + R, railBot);
+            ctx.moveTo(cx - R, railTop);
+            ctx.lineTo(cx - R, railBot);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Subtle amber badges at top of rails
+            drawMathLabel('+A', '', cx + R, railTop - 9, colors.amber, isCompact ? 10.5 : 12, 'center', true);
+            drawMathLabel('−A', '', cx - R, railTop - 9, colors.amber, isCompact ? 10.5 : 12, 'center', true);
+            ctx.restore();
+          }
+
+          // 2. Circle coordinate axes (+x, +y)
+          var axisExt = Math.max(R, Ru) * 1.24;
+          ctx.save();
+          ctx.strokeStyle = colors.axisLine;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(cx - axisExt, cy);
+          ctx.lineTo(cx + axisExt, cy);
+          ctx.moveTo(cx, cy + axisExt);
+          ctx.lineTo(cx, cy - axisExt);
+          ctx.stroke();
+
+          // Small axis arrowheads
+          drawArrow(cx + axisExt - 8, cy, cx + axisExt + 4, cy, colors.axisLine, 1.2, 6);
+          drawArrow(cx, cy - axisExt + 8, cx, cy - axisExt - 4, colors.axisLine, 1.2, 6);
+
+          drawMathLabel('x', '', cx + axisExt + 12, cy, colors.textMuted, isCompact ? 11.5 : 13, 'center', true);
+          drawMathLabel('y', '', cx, cy - axisExt - 12, colors.textMuted, isCompact ? 11.5 : 13, 'center', true);
+
+          // Subtle +A / -A ticks on x-axis when turningZones is off
+          if (!ov.turningZones) {
+            ctx.beginPath();
+            ctx.moveTo(cx + R, cy - 4);
+            ctx.lineTo(cx + R, cy + 4);
+            ctx.moveTo(cx - R, cy - 4);
+            ctx.lineTo(cx - R, cy + 4);
+            ctx.stroke();
+            drawMathLabel('+A', '', cx + R + 3, cy + (isCompact ? 13 : 15), colors.textMuted, isCompact ? 10 : 11.5, 'left', true);
+            drawMathLabel('−A', '', cx - R - 3, cy + (isCompact ? 13 : 15), colors.textMuted, isCompact ? 10 : 11.5, 'right', true);
+          }
+
+          // Reference circle rim (dashed A=1 outer reference when A < 0.99)
+          if (A < 0.99) {
+            ctx.strokeStyle = colors.gridLine;
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 4]);
+            ctx.beginPath();
+            ctx.arc(cx, cy, Ru, 0, MathEngine.TWO_PI);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          // Active reference circle of radius R
+          ctx.strokeStyle = colors.circleRim;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(cx, cy, R, 0, MathEngine.TWO_PI);
+          ctx.stroke();
+
+          // Center origin dot
+          ctx.fillStyle = colors.textMuted;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 2.8, 0, MathEngine.TWO_PI);
+          ctx.fill();
+          ctx.restore();
+
+          // 3. Phase & Angle Arcs (angleArc)
+          if (ov.angleArc) {
+            var wedgeR = Math.min(R * 0.42, 42);
+            // Filled indigo wedge from +x (0) to phi
+            if (Math.abs(phi) > 0.02) {
+              ctx.save();
+              ctx.beginPath();
+              ctx.moveTo(cx, cy);
+              // Canvas angles increase clockwise, math angles increase CCW -> negate!
+              ctx.arc(cx, cy, wedgeR, 0, -phi, phi > 0);
+              ctx.closePath();
+              ctx.fillStyle = hexToRgba(colors.indigo, colors.isLight ? 0.16 : 0.24);
+              ctx.fill();
+
+              // Signed arc rim
+              ctx.beginPath();
+              ctx.arc(cx, cy, wedgeR, 0, -phi, phi > 0);
+              ctx.strokeStyle = colors.indigo;
+              ctx.lineWidth = 2.0;
+              ctx.stroke();
+
+              // Small directional arrowhead at end of phi arc
+              var aEnd = -phi;
+              var dirSign = phi > 0 ? -1 : 1; // CCW in canvas is negative angle
+              var tipX = cx + Math.cos(aEnd) * wedgeR;
+              var tipY = cy + Math.sin(aEnd) * wedgeR;
+              var tanX = -Math.sin(aEnd) * dirSign;
+              var tanY = Math.cos(aEnd) * dirSign;
+              drawArrow(tipX - tanX * 6, tipY - tanY * 6, tipX, tipY, colors.indigo, 1.8, 6);
+
+              // Label φ along bisector
+              var midPhi = phi * 0.5;
+              var lblR = wedgeR + (isCompact ? 11 : 14);
+              drawMathLabel('φ', '', cx + Math.cos(midPhi) * lblR, cy - Math.sin(midPhi) * lblR, colors.indigo, isCompact ? 11.5 : 13, 'center', true);
+              ctx.restore();
+            }
+
+            // Twin -φ arc when twinGhost is active and non-degenerate at t ~ 0
+            if (twinActive && !isTurnPhi && Math.abs(phi) > 0.02 && t < 0.08) {
+              ctx.save();
+              ctx.beginPath();
+              ctx.arc(cx, cy, wedgeR * 0.86, 0, phi, phi < 0);
+              ctx.strokeStyle = hexToRgba(colors.amber, 0.85);
+              ctx.lineWidth = 1.6;
+              ctx.setLineDash([4, 3]);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              var midTw = -phi * 0.5;
+              var lblTwR = wedgeR * 0.86 + (isCompact ? 12 : 15);
+              drawMathLabel('−φ', '', cx + Math.cos(midTw) * lblTwR, cy - Math.sin(midTw) * lblTwR, colors.amber, isCompact ? 10.5 : 12, 'center', true);
+              ctx.restore();
+            }
+
+            // Radius line to t = 0 anchor φ
+            ctx.save();
+            ctx.strokeStyle = hexToRgba(colors.indigo, 0.45);
+            ctx.lineWidth = 1.3;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(p0x, p0y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+
+            // Swept angle ωt arc when t > 0.05
+            var swept = omega * t;
+            if (swept > 0.05) {
+              var sweepR = Math.min(R * 0.62, wedgeR + (isCompact ? 14 : 20));
+              var displaySweep = swept >= MathEngine.TWO_PI ? MathEngine.TWO_PI - 0.001 : swept;
+              ctx.save();
+              ctx.beginPath();
+              ctx.arc(cx, cy, sweepR, -phi, -(phi + displaySweep), true);
+              ctx.strokeStyle = hexToRgba(colors.blue, 0.72);
+              ctx.lineWidth = 2.0;
+              ctx.stroke();
+
+              var midSwept = phi + Math.min(displaySweep, MathEngine.PI * 1.4) * 0.5;
+              var sLblR = sweepR + (isCompact ? 11 : 14);
+              drawMathLabel('ωt', '', cx + Math.cos(midSwept) * sLblR, cy - Math.sin(midSwept) * sLblR, colors.blue, isCompact ? 10.5 : 12, 'center', true);
+              ctx.restore();
+            }
+
+            // Hollow anchor dot at t = 0 position φ
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(p0x, p0y, isCompact ? 4.2 : 5, 0, MathEngine.TWO_PI);
+            ctx.fillStyle = colors.bgCanvas;
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = colors.indigo;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 4. Radius vector from O to active particle P
+          ctx.save();
+          ctx.strokeStyle = hexToRgba(colors.blue, 0.75);
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(px, py);
+          ctx.stroke();
+          ctx.restore();
+
+          // 5. Horizontal mass-spring track & vertical projection line (when projection active)
+          if (showTrack) {
+            ctx.save();
+            ctx.globalAlpha = trackAlpha;
+
+            // Floor track rail
+            var wallX = cx - 1.35 * Ru;
+            var trackRight = cx + 1.25 * Ru;
+            var blockW = isCompact ? 22 : 28;
+            var blockH = isCompact ? 18 : 22;
+
+            // Fixed left wall with diagonal hatching
+            var wallTop = trackY - blockH * 0.85;
+            var wallBot = trackY + blockH * 0.72;
+            ctx.fillStyle = colors.wallFill;
+            ctx.fillRect(wallX - 9, wallTop, 9, wallBot - wallTop);
+            ctx.strokeStyle = colors.wallStroke;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(wallX, wallTop);
+            ctx.lineTo(wallX, wallBot);
+            ctx.stroke();
+
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            for (var hy = wallTop + 4; hy < wallBot; hy += 6) {
+              ctx.moveTo(wallX, hy);
+              ctx.lineTo(wallX - 8, hy + 5);
+            }
+            ctx.stroke();
+
+            // Track baseline & neutral equilibrium tick at x = 0
+            ctx.strokeStyle = colors.borderStrong;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(wallX, trackY + blockH * 0.65);
+            ctx.lineTo(trackRight, trackY + blockH * 0.65);
+            ctx.stroke();
+
+            ctx.strokeStyle = colors.textMuted;
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(cx, trackY - blockH * 0.9);
+            ctx.lineTo(cx, trackY + blockH * 0.95);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            drawMathLabel('0', '', cx, trackY + blockH * 0.65 + (isCompact ? 11 : 13), colors.textMuted, isCompact ? 10 : 11.5, 'center', false);
+
+            // Subtle horizontal guide showing x(t) along track from 0 to mass
+            if (Math.abs(px - cx) > 3) {
+              ctx.strokeStyle = hexToRgba(colors.blue, 0.35);
+              ctx.lineWidth = 2.4;
+              ctx.beginPath();
+              ctx.moveTo(cx, trackY + blockH * 0.65);
+              ctx.lineTo(px, trackY + blockH * 0.65);
+              ctx.stroke();
+            }
+
+            // Dynamic zigzag spring from wall to left face of mass block
+            drawSpring(wallX, px - blockW * 0.5, trackY, isCompact ? 5.5 : 7, 10);
+
+            // Vertical dashed projection drop line from P straight down to mass center
+            ctx.strokeStyle = colors.neutral;
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.moveTo(px, py);
+            ctx.lineTo(px, trackY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Twin vertical projection & ghost track marker
+            if (twinActive && !isTurnPhi) {
+              ctx.strokeStyle = hexToRgba(colors.amber, t < 0.02 ? 0.90 : 0.62);
+              ctx.lineWidth = t < 0.02 ? 2.1 : 1.4;
+              ctx.setLineDash(t < 0.02 ? [6, 3] : [4, 4]);
+              ctx.beginPath();
+              if (t < 0.02) {
+                // Shared vertical chord linking (+φ) and (-φ) straight down to x₀
+                ctx.moveTo(px, Math.min(py, ty));
+                ctx.lineTo(px, trackY);
+              } else {
+                ctx.moveTo(tx, ty);
+                ctx.lineTo(tx, trackY);
+              }
+              ctx.stroke();
+              ctx.setLineDash([]);
+
+              if (t >= 0.02) {
+                // Hollow amber twin ghost mass marker on track
+                ctx.beginPath();
+                ctx.arc(tx, trackY, isCompact ? 5 : 6, 0, MathEngine.TWO_PI);
+                ctx.fillStyle = colors.bgCanvas;
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = colors.amber;
+                ctx.stroke();
+              }
+            }
+
+            // Turning-point soft amber glow ring on mass block when |x| > 0.97 A
+            if (ov.turningZones && Math.abs(st.x) > 0.97 * A) {
+              ctx.save();
+              ctx.beginPath();
+              ctx.arc(px, trackY, blockW * 0.72, 0, MathEngine.TWO_PI);
+              ctx.fillStyle = hexToRgba(colors.amber, 0.22);
+              ctx.fill();
+              ctx.strokeStyle = hexToRgba(colors.amber, 0.78);
+              ctx.lineWidth = 1.6;
+              ctx.stroke();
+              ctx.restore();
+            }
+
+            // Mass block centered at (px, trackY)
+            var bx = px - blockW * 0.5;
+            var by = trackY - blockH * 0.5;
+            var br = 5;
+            ctx.beginPath();
+            ctx.moveTo(bx + br, by);
+            ctx.lineTo(bx + blockW - br, by);
+            ctx.quadraticCurveTo(bx + blockW, by, bx + blockW, by + br);
+            ctx.lineTo(bx + blockW, by + blockH - br);
+            ctx.quadraticCurveTo(bx + blockW, by + blockH, bx + blockW - br, by + blockH);
+            ctx.lineTo(bx + br, by + blockH);
+            ctx.quadraticCurveTo(bx, by + blockH, bx, by + blockH - br);
+            ctx.lineTo(bx, by + br);
+            ctx.quadraticCurveTo(bx, by, bx + br, by);
+            ctx.closePath();
+
+            ctx.fillStyle = colors.bgElevated;
+            ctx.fill();
+            ctx.lineWidth = 2.0;
+            ctx.strokeStyle = colors.blue;
+            ctx.stroke();
+
+            // Center dot inside mass block
+            ctx.beginPath();
+            ctx.arc(px, trackY, 3.2, 0, MathEngine.TWO_PI);
+            ctx.fillStyle = colors.blue;
+            ctx.fill();
+
+            ctx.restore();
+          }
+
+          // 6. Brief horizontal-axis reflection highlight pulse on Flip ±φ
+          if (flipPulse > 0.01) {
+            ctx.save();
+            var aPulse = flipPulse;
+            ctx.strokeStyle = hexToRgba(colors.indigo, aPulse * 0.85);
+            ctx.lineWidth = 2.2;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(p0x, cy - A * Math.sin(phi) * Ru);
+            ctx.lineTo(p0x, cy + A * Math.sin(phi) * Ru);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.beginPath();
+            ctx.arc(p0x, p0y, (isCompact ? 9 : 11) + (1 - aPulse) * 14, 0, MathEngine.TWO_PI);
+            ctx.strokeStyle = hexToRgba(colors.amber, aPulse * 0.9);
+            ctx.lineWidth = 2.2;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // 7. Twin particle on reference circle (twinGhost)
+          if (twinActive) {
+            if (!isTurnPhi) {
+              // Twin radius line
+              ctx.save();
+              ctx.strokeStyle = hexToRgba(colors.amber, 0.55);
+              ctx.lineWidth = 1.4;
+              ctx.setLineDash([4, 4]);
+              ctx.beginPath();
+              ctx.moveTo(cx, cy);
+              ctx.lineTo(tx, ty);
+              ctx.stroke();
+              ctx.setLineDash([]);
+
+              // Twin velocity vector when velVector is on
+              if (ov.velVector) {
+                var kvTw = (0.48 * Ru) / Math.max(1.0, omega);
+                var tvxEnd = tx + st.vxTwin * kvTw;
+                var tvyEnd = ty - st.vyTwin * kvTw;
+                drawArrow(tx, ty, tvxEnd, tvyEnd, colors.amber, 2.1, 8, 0.9);
+
+                // Opposite horizontal velocity shadow for twin on track
+                if (showTrack) {
+                  var twTrackY = t < 0.02 ? trackY + (isCompact ? 7 : 8) : trackY;
+                  drawArrow(tx, twTrackY, tx + st.vxTwin * kvTw, twTrackY, colors.amber, 2.0, 7, 0.85);
+                }
+              }
+
+              // Hollow amber twin dot
+              ctx.beginPath();
+              ctx.arc(tx, ty, isCompact ? 5.5 : 6.8, 0, MathEngine.TWO_PI);
+              ctx.fillStyle = colors.bgCanvas;
+              ctx.fill();
+              ctx.lineWidth = 2.4;
+              ctx.strokeStyle = colors.amber;
+              ctx.stroke();
+
+              // Label −φ near twin at t ~ 0
+              if (t < 0.05) {
+                var twNorm = Math.hypot(tx - cx, ty - cy) || 1;
+                var twLx = tx + ((tx - cx) / twNorm) * (isCompact ? 15 : 18);
+                var twLy = ty + ((ty - cy) / twNorm) * (isCompact ? 15 : 18);
+                drawMathLabel('−φ', '', twLx, twLy, colors.amber, isCompact ? 11 : 12.5, 'center', true);
+              }
+              ctx.restore();
+            } else {
+              // Degenerate turning point: collapse twin onto primary dot with subtle label
+              var pillOffY = py - (isCompact ? 20 : 24);
+              drawLabelPill('Unique turning point', px, pillOffY, colors.amber, colors.amber);
+            }
+          }
+
+          // 8. Velocity Vectors (velVector): strict 1:1 horizontal projection scaling
+          if (ov.velVector) {
+            var kv = (0.48 * Ru) / Math.max(1.0, omega);
+            var vxTipX = px + st.vx * kv;
+            var vxTipY = py - st.vy * kv;
+
+            // Subtle dashed vertical drop from tip of tangential arrow down to tip of shadow v_x
+            if (showTrack && Math.abs(st.vx * kv) > 1.5) {
+              ctx.save();
+              ctx.strokeStyle = hexToRgba(colors.green, 0.42);
+              ctx.lineWidth = 1.1;
+              ctx.setLineDash([3, 3]);
+              ctx.beginPath();
+              ctx.moveTo(vxTipX, vxTipY);
+              ctx.lineTo(vxTipX, trackY);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              ctx.restore();
+            }
+
+            // Tangential velocity vector v on circle
+            drawArrow(px, py, vxTipX, vxTipY, colors.green, 2.5, 9);
+            var vLen = Math.hypot(vxTipX - px, vxTipY - py);
+            if (vLen > 12) {
+              var vmx = px + (vxTipX - px) * 0.58;
+              var vmy = py + (vxTipY - py) * 0.58;
+              var outX = (px - cx) / (R || 1);
+              var outY = (py - cy) / (R || 1);
+              drawMathLabel('v', '', vmx + outX * 11, vmy + outY * 11, colors.green, isCompact ? 11.5 : 13, 'center', true);
+            }
+
+            // Horizontal shadow velocity vector v_x on mass block
+            if (showTrack) {
+              var mvY = (twinActive && !isTurnPhi && t < 0.02) ? trackY - (isCompact ? 5 : 6) : trackY;
+              var mvTipX = px + st.vx * kv;
+              drawArrow(px, mvY, mvTipX, mvY, colors.green, 2.6, 8.5);
+              if (Math.abs(mvTipX - px) > 16) {
+                drawMathLabel('v', 'x', (px + mvTipX) * 0.5, mvY - (isCompact ? 12 : 14), colors.green, isCompact ? 11 : 12.5, 'center', true);
+              }
+            }
+          }
+
+          // 9. Acceleration Vectors (accelVector): strict 1:1 horizontal projection scaling
+          if (ov.accelVector) {
+            var ka = (0.48 * Ru) / Math.max(1.0, omega * omega);
+            var axTipX = px + st.ax * ka;
+            var axTipY = py - st.ay * ka;
+
+            // Subtle dashed vertical drop from tip of a_c down to tip of shadow a_x
+            if (showTrack && Math.abs(st.ax * ka) > 1.5) {
+              ctx.save();
+              ctx.strokeStyle = hexToRgba(colors.red, 0.42);
+              ctx.lineWidth = 1.1;
+              ctx.setLineDash([3, 3]);
+              ctx.beginPath();
+              ctx.moveTo(axTipX, axTipY);
+              ctx.lineTo(axTipX, trackY);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              ctx.restore();
+            }
+
+            // Centripetal acceleration a_c from P toward center O
+            drawArrow(px, py, axTipX, axTipY, colors.red, 2.5, 9);
+            var aLen = Math.hypot(axTipX - px, axTipY - py);
+            if (aLen > 14) {
+              var amx = px + (axTipX - px) * 0.56;
+              var amy = py + (axTipY - py) * 0.56;
+              var perpX = -(py - cy) / (R || 1);
+              var perpY = (px - cx) / (R || 1);
+              drawMathLabel('a', 'c', amx + perpX * 11, amy + perpY * 11, colors.red, isCompact ? 11 : 12.5, 'center', true);
+            }
+
+            // Horizontal shadow acceleration a_x on mass block
+            if (showTrack) {
+              var maTipX = px + st.ax * ka;
+              var maY = ov.velVector ? trackY + (isCompact ? 6 : 7) : trackY;
+              drawArrow(px, maY, maTipX, maY, colors.red, 2.6, 8.5);
+              if (Math.abs(maTipX - px) > 16) {
+                drawMathLabel('a', 'x', (px + maTipX) * 0.5, maY + (isCompact ? 13 : 15), colors.red, isCompact ? 11 : 12.5, 'center', true);
+              }
+            }
+          }
+
+          // 10. Primary particle dot on circle (drawn on top)
+          if (ov.turningZones && Math.abs(st.x) > 0.97 * A) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(px, py, isCompact ? 12 : 14, 0, MathEngine.TWO_PI);
+            ctx.fillStyle = hexToRgba(colors.amber, 0.24);
+            ctx.fill();
+            ctx.strokeStyle = hexToRgba(colors.amber, 0.85);
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(px, py, isCompact ? 6 : 7.2, 0, MathEngine.TWO_PI);
+          ctx.fillStyle = twinActive ? colors.indigo : colors.blue;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = colors.bgCanvas;
+          ctx.stroke();
+
+          // Label +φ near primary at t ~ 0 when twinGhost is on
+          if (twinActive && !isTurnPhi && t < 0.05) {
+            var pNorm = Math.hypot(px - cx, py - cy) || 1;
+            var pLx = px + ((px - cx) / pNorm) * (isCompact ? 15 : 18);
+            var pLy = py + ((py - cy) / pNorm) * (isCompact ? 15 : 18);
+            drawMathLabel('+φ', '', pLx, pLy, colors.indigo, isCompact ? 11 : 12.5, 'center', true);
+          }
+          ctx.restore();
+        }
+
+        function drawRightZone(st, ov) {
+          var wr = layout.waveRect;
+          if (!wr || waveSplit <= 0.02) return;
+
+          var A = SharedState.params.A;
+          var omega = SharedState.params.omega;
+          var phi = SharedState.params.phi;
+          var t = SharedState.params.t;
+          var tMax = MathEngine.getMaxTime(omega);
+          var isCompact = layout.isCompact;
+          var twinActive = Boolean(ov.twinGhost) && !MathEngine.isTurningPointPhi(phi);
+
+          var xToPx = function (timeVal) {
+            return wr.x + (timeVal / tMax) * wr.w;
+          };
+          var valToPy = function (dispVal) {
+            return wr.cy - dispVal * wr.ampUnit;
+          };
+
+          ctx.save();
+          ctx.globalAlpha = MathEngine.clamp(waveSplit, 0, 1);
+
+          // Subtle vertical separator between Left and Right zones
+          ctx.strokeStyle = colors.borderHairline;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(wr.outerX - (isCompact ? 8 : 12), wr.outerY + 6);
+          ctx.lineTo(wr.outerX - (isCompact ? 8 : 12), wr.outerY + wr.outerH - 6);
+          ctx.stroke();
+
+          // Vertical time gridlines at T/2, T, 3T/2, 2T
+          var timeTicks = [
+            { frac: 0,    label: '0' },
+            { frac: 0.25, label: 'T/2' },
+            { frac: 0.50, label: 'T' },
+            { frac: 0.75, label: '3T/2' },
+            { frac: 1.00, label: '2T' }
+          ];
+          ctx.strokeStyle = colors.gridLine;
+          ctx.lineWidth = 1;
+          for (var i = 1; i < timeTicks.length; i++) {
+            var gx = wr.x + timeTicks[i].frac * wr.w;
+            ctx.beginPath();
+            ctx.moveTo(gx, wr.y - 6);
+            ctx.lineTo(gx, wr.y + wr.h + 6);
+            ctx.stroke();
+          }
+
+          // Turning-point horizontal amber dashed bounds at x = ±A
+          var yPosA = valToPy(A);
+          var yNegA = valToPy(-A);
+          if (ov.turningZones) {
+            ctx.save();
+            ctx.strokeStyle = hexToRgba(colors.amber, 0.58);
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            ctx.moveTo(wr.x, yPosA);
+            ctx.lineTo(wr.x + wr.w, yPosA);
+            ctx.moveTo(wr.x, yNegA);
+            ctx.lineTo(wr.x + wr.w, yNegA);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+          } else {
+            ctx.strokeStyle = colors.gridLine;
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 4]);
+            ctx.beginPath();
+            ctx.moveTo(wr.x, yPosA);
+            ctx.lineTo(wr.x + wr.w, yPosA);
+            ctx.moveTo(wr.x, yNegA);
+            ctx.lineTo(wr.x + wr.w, yNegA);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          // Main x(t) plot axes
+          ctx.strokeStyle = colors.axisLine;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          // Vertical x axis at t = 0
+          ctx.moveTo(wr.x, wr.y + wr.h + 10);
+          ctx.lineTo(wr.x, wr.y - 12);
+          // Horizontal t axis at x = 0
+          ctx.moveTo(wr.x, wr.cy);
+          ctx.lineTo(wr.x + wr.w + 10, wr.cy);
+          ctx.stroke();
+
+          drawArrow(wr.x, wr.y - 4, wr.x, wr.y - 14, colors.axisLine, 1.3, 6);
+          drawArrow(wr.x + wr.w + 2, wr.cy, wr.x + wr.w + 12, wr.cy, colors.axisLine, 1.3, 6);
+
+          // Axis labels
+          drawMathLabel('x(t)', '', wr.x + (isCompact ? 4 : 6), wr.y - (isCompact ? 15 : 18), colors.textSecondary, isCompact ? 11 : 12.5, 'left', true);
+          drawMathLabel('t', '', wr.x + wr.w + (isCompact ? 14 : 17), wr.cy, colors.textMuted, isCompact ? 11.5 : 13, 'left', true);
+
+          // Displacement ticks (+A, 0, -A)
+          var dispColor = ov.turningZones ? colors.amber : colors.textMuted;
+          drawMathLabel('+A', '', wr.x - 6, yPosA, dispColor, isCompact ? 10 : 11.5, 'right', true);
+          drawMathLabel('0', '', wr.x - 6, wr.cy, colors.textMuted, isCompact ? 10 : 11.5, 'right', false);
+          drawMathLabel('−A', '', wr.x - 6, yNegA, dispColor, isCompact ? 10 : 11.5, 'right', true);
+
+          // Time tick labels along bottom
+          var tickY = wr.y + wr.h + (isCompact ? 15 : 18);
+          for (var ti = 0; ti < timeTicks.length; ti++) {
+            var txPos = wr.x + timeTicks[ti].frac * wr.w;
+            drawMathLabel(timeTicks[ti].label, '', txPos, tickY, colors.textMuted, isCompact ? 9.5 : 11, 'center', ti > 0);
+          }
+
+          var samples = 240;
+
+          // Twin wave curve (dashed amber) when twinGhost is active
+          if (twinActive) {
+            // Faint full ghost twin curve
+            ctx.save();
+            ctx.strokeStyle = hexToRgba(colors.amber, 0.34);
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            for (var k = 0; k <= samples; k++) {
+              var tauTw = (k / samples) * tMax;
+              var valTw = A * Math.cos(omega * tauTw - phi);
+              var sxTw = xToPx(tauTw);
+              var syTw = valToPy(valTw);
+              if (k === 0) ctx.moveTo(sxTw, syTw);
+              else ctx.lineTo(sxTw, syTw);
+            }
+            ctx.stroke();
+
+            // Bold traced twin wave from 0 to t
+            if (t > 0.005) {
+              var trSamplesTw = Math.max(4, Math.ceil((t / tMax) * samples));
+              ctx.strokeStyle = colors.amber;
+              ctx.lineWidth = 2.4;
+              ctx.setLineDash([6, 4]);
+              ctx.beginPath();
+              for (var k2 = 0; k2 <= trSamplesTw; k2++) {
+                var tauTw2 = (k2 / trSamplesTw) * t;
+                var valTw2 = A * Math.cos(omega * tauTw2 - phi);
+                var sxTw2 = xToPx(tauTw2);
+                var syTw2 = valToPy(valTw2);
+                if (k2 === 0) ctx.moveTo(sxTw2, syTw2);
+                else ctx.lineTo(sxTw2, syTw2);
+              }
+              ctx.stroke();
+            }
+            ctx.setLineDash([]);
+            ctx.restore();
+          }
+
+          // Primary wave faint ghost curve (full 2T)
+          var primaryWaveColor = twinActive ? colors.indigo : colors.blue;
+          ctx.save();
+          ctx.strokeStyle = hexToRgba(primaryWaveColor, colors.isLight ? 0.24 : 0.30);
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          for (var m = 0; m <= samples; m++) {
+            var tau = (m / samples) * tMax;
+            var val = A * Math.cos(omega * tau + phi);
+            var sx = xToPx(tau);
+            var sy = valToPy(val);
+            if (m === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+
+          // Bold primary traced wave from 0 to t
+          if (t > 0.005) {
+            var trSamples = Math.max(4, Math.ceil((t / tMax) * samples));
+            ctx.strokeStyle = primaryWaveColor;
+            ctx.lineWidth = 2.8;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            for (var m2 = 0; m2 <= trSamples; m2++) {
+              var tau2 = (m2 / trSamples) * t;
+              var val2 = A * Math.cos(omega * tau2 + phi);
+              var sx2 = xToPx(tau2);
+              var sy2 = valToPy(val2);
+              if (m2 === 0) ctx.moveTo(sx2, sy2);
+              else ctx.lineTo(sx2, sy2);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          // Vertical playhead hairline at current t
+          var playX = xToPx(t);
+          var playY = valToPy(st.x);
+          ctx.save();
+          ctx.strokeStyle = hexToRgba(colors.textMuted, 0.55);
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(playX, wr.y - 4);
+          ctx.lineTo(playX, wr.y + wr.h + 4);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+
+          // Tangent slope segment(s) when velVector is active
+          if (ov.velVector) {
+            var drawSlopeSegment = function (timeVal, dispVal, slopeVal, segColor, forwardOnly) {
+              var cxPx = xToPx(timeVal);
+              var cyPx = valToPy(dispVal);
+              // d(px)/dt = wr.w / tMax, d(py)/dt = -slopeVal * wr.ampUnit
+              var dxDt = wr.w / tMax;
+              var dyDt = -slopeVal * wr.ampUnit;
+              var norm = Math.hypot(dxDt, dyDt) || 1;
+              var halfLen = isCompact ? 19 : 26;
+              var ux = (dxDt / norm) * halfLen;
+              var uy = (dyDt / norm) * halfLen;
+
+              ctx.save();
+              ctx.strokeStyle = segColor;
+              ctx.lineWidth = 2.4;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              if (forwardOnly) {
+                ctx.moveTo(cxPx, cyPx);
+                ctx.lineTo(cxPx + ux * 1.45, cyPx + uy * 1.45);
+              } else {
+                ctx.moveTo(cxPx - ux, cyPx - uy);
+                ctx.lineTo(cxPx + ux, cyPx + uy);
+              }
+              ctx.stroke();
+              ctx.restore();
+            };
+
+            // Primary slope at (t, x(t))
+            drawSlopeSegment(t, st.x, st.vx, colors.green, t < 0.02);
+
+            // Twin opposite-sign slope at (0, x₀) when paused near t = 0, or at (t, x_twin(t))
+            if (twinActive) {
+              drawSlopeSegment(t, st.xTwin, st.vxTwin, colors.amber, t < 0.02);
+            }
+          }
+
+          // Hollow marker at t = 0 intercept (0, x₀)
+          var y0 = valToPy(A * Math.cos(phi));
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(wr.x, y0, isCompact ? 4.4 : 5.2, 0, MathEngine.TWO_PI);
+          ctx.fillStyle = colors.bgCanvas;
+          ctx.fill();
+          ctx.lineWidth = 2.0;
+          ctx.strokeStyle = colors.indigo;
+          ctx.stroke();
+          ctx.restore();
+
+          // Active twin dot on wave at (t, x_twin(t))
+          if (twinActive && t >= 0.02) {
+            var playYTw = valToPy(st.xTwin);
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(playX, playYTw, isCompact ? 4.8 : 5.8, 0, MathEngine.TWO_PI);
+            ctx.fillStyle = colors.bgCanvas;
+            ctx.fill();
+            ctx.lineWidth = 2.2;
+            ctx.strokeStyle = colors.amber;
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Active primary dot on wave at (t, x(t))
+          if (ov.turningZones && Math.abs(st.x) > 0.97 * A) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(playX, playY, isCompact ? 10 : 12, 0, MathEngine.TWO_PI);
+            ctx.fillStyle = hexToRgba(colors.amber, 0.25);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(playX, playY, isCompact ? 5.2 : 6.4, 0, MathEngine.TWO_PI);
+          ctx.fillStyle = primaryWaveColor;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = colors.bgCanvas;
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.restore();
+        }
+
+        function renderFrame() {
+          if (!isReady || !ctx) return;
+
+          var ov = SharedState.getEffectiveOverlays();
+          computeLayout(ov);
+
+          ctx.save();
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          // Fill clean theme background
+          ctx.fillStyle = colors.bgCanvas;
+          ctx.fillRect(0, 0, width, height);
+
+          var st = MathEngine.evalState(
+            SharedState.params.t,
+            SharedState.params.phi,
+            SharedState.params.A,
+            SharedState.params.omega
+          );
+
+          drawLeftZone(st, ov);
+          drawRightZone(st, ov);
+
+          ctx.restore();
+
+          if (MathEngine.consumeFault() && onStatusWarning) {
+            onStatusWarning('Non-finite value guarded during evaluation.');
+          }
+        }
+
+        function tick(now) {
+          rafId = null;
+          if (!isReady) return;
+
+          var dt = lastFrameTime === 0 ? (1 / 60) : Math.min(Math.max((now - lastFrameTime) / 1000, 0.001), 0.05);
+          lastFrameTime = now;
+          var needsMore = false;
+
+          // 1. Advance playback time smoothly (wraps modulo 2T)
+          if (SharedState.params.isPlaying) {
+            var tMax = MathEngine.getMaxTime(SharedState.params.omega);
+            SharedState.params.t = (SharedState.params.t + dt * SharedState.params.speed) % tMax;
+            dirty = true;
+            needsMore = true;
+            if (onAnimSync) onAnimSync('playback');
+          }
+
+          // 2. Smooth layout transitions for waveGraph & projection reveal
+          var ov = SharedState.getEffectiveOverlays();
+          var targetWave = ov.waveGraph ? 1 : 0;
+          var targetProj = ov.projection ? 1 : 0;
+          var blend = Math.min(1, dt * 11);
+
+          if (Math.abs(waveSplit - targetWave) > 0.004) {
+            waveSplit += (targetWave - waveSplit) * blend;
+            dirty = true;
+            needsMore = true;
+          } else if (waveSplit !== targetWave) {
+            waveSplit = targetWave;
+            dirty = true;
+          }
+
+          if (Math.abs(projReveal - targetProj) > 0.004) {
+            projReveal += (targetProj - projReveal) * blend;
+            dirty = true;
+            needsMore = true;
+          } else if (projReveal !== targetProj) {
+            projReveal = targetProj;
+            dirty = true;
+          }
+
+          // 3. Brief reflection highlight pulse after Flip ±φ
+          if (flipPulse > 0.005) {
+            flipPulse = Math.max(0, flipPulse - dt * 1.65);
+            dirty = true;
+            needsMore = true;
+          } else if (flipPulse !== 0) {
+            flipPulse = 0;
+            dirty = true;
+          }
+
+          if (dirty) {
+            renderFrame();
+            dirty = false;
+          }
+
+          if (needsMore || dirty) {
+            rafId = requestAnimationFrame(tick);
+          } else {
+            lastFrameTime = 0;
+          }
+        }
+
+        function scheduleRender() {
+          if (!isReady) return;
+          dirty = true;
+          if (rafId === null) {
+            rafId = requestAnimationFrame(tick);
+          }
+        }
+
+        function markSceneDirty() {
+          scheduleRender();
+        }
+
+        function snapLayoutImmediate() {
+          var ov = SharedState.getEffectiveOverlays();
+          waveSplit = ov.waveGraph ? 1 : 0;
+          projReveal = ov.projection ? 1 : 0;
+          markSceneDirty();
+        }
+
+        function triggerFlipPulse() {
+          flipPulse = 1.0;
+          scheduleRender();
+        }
+
+        function resizeNow() {
+          if (!isReady || !container || !canvas) return;
+          var rect = container.getBoundingClientRect();
+          width = Math.max(1, Math.floor(rect.width));
+          height = Math.max(1, Math.floor(rect.height));
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+          canvas.width = Math.max(1, Math.round(width * dpr));
+          canvas.height = Math.max(1, Math.round(height * dpr));
+          canvas.style.width = width + 'px';
+          canvas.style.height = height + 'px';
+          markSceneDirty();
+        }
+
+        function scheduleResize() {
+          if (resizeRafId !== null) return;
+          resizeRafId = requestAnimationFrame(function () {
+            resizeRafId = null;
+            resizeNow();
+          });
+        }
+
+        /* ----- Direct Pointer Events with setPointerCapture ----- */
+        function getCanvasPoint(e) {
+          var rect = canvas.getBoundingClientRect();
+          return {
+            x: e.clientX - rect.left,
+            y: e.clientY - rect.top
+          };
+        }
+
+        function applyWaveScrub(px) {
+          var wr = layout.waveRect;
+          if (!wr) return;
+          var u = MathEngine.clamp((px - wr.x) / wr.w, 0, 1);
+          var tMax = MathEngine.getMaxTime(SharedState.params.omega);
+          SharedState.params.t = u * tMax;
+          if (onPointerInteract) onPointerInteract('time');
+          markSceneDirty();
+        }
+
+        function applyPhiDrag(px, py) {
+          var rawAngle = Math.atan2(-(py - layout.cy), px - layout.cx);
+          SharedState.params.phi = MathEngine.snapPhiSoft(rawAngle, 4);
+          if (onPointerInteract) onPointerInteract('phi');
+          markSceneDirty();
+        }
+
+        function hitTestMode(px, py) {
+          var ov = SharedState.getEffectiveOverlays();
+          var wr = layout.waveRect;
+          if (ov.waveGraph && wr && waveSplit > 0.5) {
+            if (px >= wr.x - 14 && px <= wr.x + wr.w + 14 && py >= wr.y - 18 && py <= wr.y + wr.h + 24) {
+              return 'wave';
+            }
+          }
+
+          var cx = layout.cx;
+          var cy = layout.cy;
+          var R = layout.R;
+          var Ru = layout.R_unit;
+          var A = SharedState.params.A;
+          var phi = SharedState.params.phi;
+          var t = SharedState.params.t;
+          var st = MathEngine.evalState(t, phi, A, SharedState.params.omega);
+
+          var dotX = cx + st.x * Ru;
+          var dotY = cy - st.y * Ru;
+          var p0X = cx + A * Math.cos(phi) * Ru;
+          var p0Y = cy - A * Math.sin(phi) * Ru;
+
+          var dDot = Math.hypot(px - dotX, py - dotY);
+          var dP0 = Math.hypot(px - p0X, py - p0Y);
+          var dCenter = Math.hypot(px - cx, py - cy);
+          var onRim = dCenter >= R * 0.38 && dCenter <= Math.max(R, Ru) * 1.42;
+
+          if (t < 0.02) {
+            if (dDot <= 28 || onRim) return 'phi';
+          } else {
+            if (ov.angleArc && dP0 <= 24 && dP0 < dDot) return 'phi';
+            if (dDot <= 28 || onRim) return 'orbit-t';
+          }
+          return null;
+        }
+
+        function onPointerDown(e) {
+          if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+          var pt = getCanvasPoint(e);
+          var mode = hitTestMode(pt.x, pt.y);
+          if (!mode) return;
+
+          e.preventDefault();
+          try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+
+          // Pause playback immediately on direct pointer drag
+          if (SharedState.params.isPlaying) {
+            SharedState.params.isPlaying = false;
+          }
+
+          var initAngle = Math.atan2(-(pt.y - layout.cy), pt.x - layout.cx);
+          dragState = {
+            pointerId: e.pointerId,
+            mode: mode,
+            prevAngle: initAngle
+          };
+
+          if (mode === 'wave') {
+            applyWaveScrub(pt.x);
+          } else if (mode === 'phi') {
+            applyPhiDrag(pt.x, pt.y);
+          } else if (mode === 'orbit-t') {
+            if (onPointerInteract) onPointerInteract('time');
+            markSceneDirty();
+          }
+        }
+
+        function onPointerMove(e) {
+          var pt = getCanvasPoint(e);
+          if (!dragState || dragState.pointerId !== e.pointerId) {
+            // Update hover cursor
+            var hoverMode = hitTestMode(pt.x, pt.y);
+            if (hoverMode === 'wave') canvas.style.cursor = 'ew-resize';
+            else if (hoverMode === 'phi' || hoverMode === 'orbit-t') canvas.style.cursor = 'grab';
+            else canvas.style.cursor = 'default';
+            return;
+          }
+
+          e.preventDefault();
+          canvas.style.cursor = dragState.mode === 'wave' ? 'ew-resize' : 'grabbing';
+
+          if (dragState.mode === 'wave') {
+            applyWaveScrub(pt.x);
+          } else if (dragState.mode === 'phi') {
+            applyPhiDrag(pt.x, pt.y);
+          } else if (dragState.mode === 'orbit-t') {
+            var curAngle = Math.atan2(-(pt.y - layout.cy), pt.x - layout.cx);
+            var delta = curAngle - dragState.prevAngle;
+            if (delta > MathEngine.PI) delta -= MathEngine.TWO_PI;
+            if (delta < -MathEngine.PI) delta += MathEngine.TWO_PI;
+            dragState.prevAngle = curAngle;
+
+            var tMax = MathEngine.getMaxTime(SharedState.params.omega);
+            SharedState.params.t = MathEngine.clamp(
+              SharedState.params.t + delta / SharedState.params.omega,
+              0,
+              tMax
+            );
+            if (onPointerInteract) onPointerInteract('time');
+            markSceneDirty();
+          }
+        }
+
+        function onPointerUpOrCancel(e) {
+          if (!dragState || dragState.pointerId !== e.pointerId) return;
+          try {
+            if (canvas.hasPointerCapture && canvas.hasPointerCapture(e.pointerId)) {
+              canvas.releasePointerCapture(e.pointerId);
+            }
+          } catch (err) { /* ignore */ }
+          dragState = null;
+          canvas.style.cursor = 'default';
+        }
+
+        function init(wrapEl, callbacks) {
+          container = wrapEl;
+          onAnimSync = callbacks && callbacks.onAnimSync;
+          onPointerInteract = callbacks && callbacks.onPointerInteract;
+          onStatusWarning = callbacks && callbacks.onStatusWarning;
+
+          canvas = document.createElement('canvas');
+          canvas.setAttribute('aria-label', 'Interactive reference circle, mass-spring shadow track, and x(t) wave');
+          ctx = canvas.getContext('2d');
+          if (!ctx) {
+            if (onStatusWarning) {
+              onStatusWarning('HTML5 2D canvas context could not be initialized.');
+            }
+            return false;
+          }
+
+          container.innerHTML = '';
+          container.appendChild(canvas);
+
+          canvas.addEventListener('pointerdown', onPointerDown);
+          canvas.addEventListener('pointermove', onPointerMove);
+          canvas.addEventListener('pointerup', onPointerUpOrCancel);
+          canvas.addEventListener('pointercancel', onPointerUpOrCancel);
+
+          if (typeof ResizeObserver !== 'undefined') {
+            resizeObserver = new ResizeObserver(function () {
+              scheduleResize();
+            });
+            resizeObserver.observe(container);
+          }
+          window.addEventListener('resize', scheduleResize);
+          window.addEventListener('orientationchange', scheduleResize);
+
+          readThemeColors();
+          isReady = true;
+          resizeNow();
+          return true;
+        }
+
+        return {
+          init: init,
+          applyTheme: applyTheme,
+          markSceneDirty: markSceneDirty,
+          scheduleRender: scheduleRender,
+          scheduleResize: scheduleResize,
+          snapLayoutImmediate: snapLayoutImmediate,
+          triggerFlipPulse: triggerFlipPulse,
+          isIdle: function () { return rafId === null; }
+        };
+      })();
+
+      /* =====================================================================
+         SECTION 5: UIController
+         ===================================================================== */
+      var UIController = (function () {
+        var dom = {};
+
+        var PLAY_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+        var PAUSE_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>';
+
+        function cacheDOM() {
+          dom.html = document.documentElement;
+          dom.leftPanel = document.getElementById('leftPanel');
+          dom.viewportWrap = document.getElementById('viewportCanvasWrap');
+
+          // Topbar
+          dom.themeToggleBtn = document.getElementById('themeToggleBtn');
+          dom.themeToggleLabel = document.getElementById('themeToggleLabel');
+          dom.resetViewBtn = document.getElementById('resetViewBtn');
+          dom.restartNarrativeBtn = document.getElementById('restartNarrativeBtn');
+
+          // Mobile sheet bar
+          dom.mobileTabs = document.querySelectorAll('.mobile-tab-btn');
+          dom.sheetCollapseBtn = document.getElementById('sheetCollapseBtn');
+          dom.sheetCollapseLabel = document.getElementById('sheetCollapseLabel');
+
+          // Card 1: Narrative
+          dom.stepCounterBadge = document.getElementById('stepCounterBadge');
+          dom.stepBackBtn = document.getElementById('stepBackBtn');
+          dom.stepNextBtn = document.getElementById('stepNextBtn');
+          dom.narrativeTitle = document.getElementById('narrativeTitle');
+          dom.narrativeProse = document.getElementById('narrativeProse');
+          dom.narrativeFormulaBox = document.getElementById('narrativeFormulaBox');
+          dom.narrativeCheck = document.getElementById('narrativeCheck');
+
+          // Card 2: Phase & Playback (TEMPLATE_SLOT)
+          dom.playPauseBtn = document.getElementById('playPauseBtn');
+          dom.resetTimeBtn = document.getElementById('resetTimeBtn');
+          dom.timeSlider = document.getElementById('timeSlider');
+          dom.timeVal = document.getElementById('timeVal');
+          dom.phiSlider = document.getElementById('phiSlider');
+          dom.phiVal = document.getElementById('phiVal');
+          dom.flipPhiBtn = document.getElementById('flipPhiBtn');
+          dom.turningPointNote = document.getElementById('turningPointNote');
+
+          // Card 3: Regimes
+          dom.regimeHeaderBadge = document.getElementById('regimeHeaderBadge');
+          dom.regimeGrid = document.getElementById('regimeGrid');
+
+          // Card 4: Visual Overlay Overrides
+          dom.overrideList = document.getElementById('overrideList');
+          dom.overrideCountBadge = document.getElementById('overrideCountBadge');
+          dom.resetOverridesBtn = document.getElementById('resetOverridesBtn');
+
+          // Viewport overlays & desktop bottom dock
+          dom.viewportFormulaBanner = document.getElementById('viewportFormulaBanner');
+          dom.viewportLegendWrap = document.getElementById('viewportLegendWrap');
+          dom.legendToggleBtn = document.getElementById('legendToggleBtn');
+          dom.legendRegimeName = document.getElementById('legendRegimeName');
+          dom.legendFormula = document.getElementById('legendFormula');
+          dom.legendFormulaSep = document.getElementById('legendFormulaSep');
+          dom.legendSecondaryFormula = document.getElementById('legendSecondaryFormula');
+          dom.legendItemsWrap = document.getElementById('legendItems');
+          dom.singularBadge = document.getElementById('singularBadge');
+          dom.singularBadgeText = document.getElementById('singularBadgeText');
+
+          dom.bottomDockWrap = document.getElementById('bottomDockWrap');
+          dom.dockToggleBtn = document.getElementById('dockToggleBtn');
+          dom.speedPillGroup = document.getElementById('speedPillGroup');
+          dom.speedPillBtns = document.querySelectorAll('#speedPillGroup .dock-speed-btn');
+          dom.ampSlider = document.getElementById('ampSlider');
+          dom.ampVal = document.getElementById('ampVal');
+          dom.omegaSlider = document.getElementById('omegaSlider');
+          dom.omegaVal = document.getElementById('omegaVal');
+        }
+
+        function setSliderFill(slider) {
+          if (!slider) return;
+          var min = parseFloat(slider.min);
+          var max = parseFloat(slider.max);
+          var val = parseFloat(slider.value);
+          var pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+          slider.style.setProperty('--fill-pct', MathEngine.clamp(pct, 0, 100).toFixed(2) + '%');
+        }
+
+        function setWarning(msg) {
+          SharedState.warningMessage = msg || null;
+          if (msg) {
+            dom.singularBadgeText.textContent = msg;
+            dom.singularBadge.classList.add('is-visible');
+          } else {
+            dom.singularBadge.classList.remove('is-visible');
+            dom.singularBadgeText.textContent = '';
+          }
+        }
+
+        function buildRegimeButtons() {
+          var html = '';
+          var order = MathEngine.REGIME_ORDER;
+          for (var i = 0; i < order.length; i++) {
+            var reg = MathEngine.REGIMES[order[i]];
+            if (!reg) continue;
+            html +=
+              '<button type="button" class="regime-btn" data-regime="' + reg.key + '">' +
+                '<span class="regime-info">' +
+                  '<span class="regime-name">' + reg.name + '</span>' +
+                  '<span class="regime-formula math">' + reg.formulaHTML + '</span>' +
+                '</span>' +
+                (reg.badgeHTML ? '<span class="regime-badge math">' + reg.badgeHTML + '</span>' : '') +
+              '</button>';
+          }
+          dom.regimeGrid.innerHTML = html;
+          dom.regimeBtns = dom.regimeGrid.querySelectorAll('.regime-btn');
+
+          dom.regimeGrid.addEventListener('click', function (e) {
+            var btn = e.target.closest('.regime-btn');
+            if (!btn) return;
+            var key = btn.getAttribute('data-regime');
+            var reg = MathEngine.REGIMES[key];
+            if (!reg) return;
+
+            SharedState.regime = key;
+            SharedState.userPinnedRegime = true;
+            SharedState.params.phi = reg.phi;
+            SharedState.params.t = 0;
+            SharedState.params.A = 1.0;
+            SharedState.params.omega = 1.0;
+
+            syncAllUI();
+            Renderer.markSceneDirty();
+          });
+        }
+
+        function buildOverrideAndLegendRows() {
+          var ovHtml = '';
+          var lgHtml = '';
+          for (var i = 0; i < OVERLAY_DEFS.length; i++) {
+            var d = OVERLAY_DEFS[i];
+            ovHtml +=
+              '<div class="override-row" data-overlay-row="' + d.key + '">' +
+                '<div class="override-label-wrap">' +
+                  '<span class="swatch ' + d.swatch + '"></span>' +
+                  '<span class="override-label">' + d.label +
+                    '<span class="override-auto-state mono" data-auto-hint="' + d.key + '"></span>' +
+                  '</span>' +
+                '</div>' +
+                '<div class="tristate-group" role="group" aria-label="' + d.label + ' override">' +
+                  '<button type="button" class="tristate-btn is-selected" data-overlay="' + d.key + '" data-mode="auto" aria-label="' + d.label + ' Auto">Auto</button>' +
+                  '<button type="button" class="tristate-btn" data-overlay="' + d.key + '" data-mode="on" aria-label="' + d.label + ' Force On">On</button>' +
+                  '<button type="button" class="tristate-btn" data-overlay="' + d.key + '" data-mode="off" aria-label="' + d.label + ' Force Off">Off</button>' +
+                '</div>' +
+              '</div>';
+
+            lgHtml +=
+              '<span class="legend-item" data-legend="' + d.key + '">' +
+                '<span class="legend-swatch ' + d.swatch + '"></span>' + (d.legendLabel || d.label) +
+              '</span>';
+          }
+
+          dom.overrideList.innerHTML = ovHtml;
+          dom.legendItemsWrap.innerHTML = lgHtml;
+          dom.legendItems = dom.legendItemsWrap.querySelectorAll('.legend-item');
+
+          dom.overrideList.addEventListener('click', function (e) {
+            var btn = e.target.closest('.tristate-btn');
+            if (!btn) return;
+            var key = btn.getAttribute('data-overlay');
+            var mode = btn.getAttribute('data-mode');
+            SharedState.overrides[key] = mode;
+            syncOverridesUI();
+            syncLegendUI();
+            Renderer.markSceneDirty();
+          });
+        }
+
+        function syncNarrativeUI() {
+          var idx = SharedState.stepIndex;
+          var total = NarrativeStoryboard.getCount();
+          var step = NarrativeStoryboard.steps[idx];
+
+          dom.stepCounterBadge.textContent = 'Step ' + (idx + 1) + ' of ' + total;
+          dom.stepBackBtn.disabled = (idx === 0);
+          dom.stepNextBtn.disabled = (idx === total - 1);
+
+          dom.narrativeTitle.innerHTML = typeof step.getTitle === 'function'
+            ? step.getTitle(SharedState)
+            : step.title;
+          dom.narrativeProse.innerHTML = typeof step.getProse === 'function'
+            ? step.getProse(SharedState)
+            : (step.prose || '');
+
+          if (typeof step.getFormulaHTML === 'function') {
+            var fHtml = step.getFormulaHTML(SharedState);
+            dom.narrativeFormulaBox.innerHTML = fHtml || '';
+            dom.narrativeFormulaBox.classList.toggle('is-visible', Boolean(fHtml));
+          } else {
+            dom.narrativeFormulaBox.innerHTML = '';
+            dom.narrativeFormulaBox.classList.remove('is-visible');
+          }
+
+          if (dom.viewportFormulaBanner) {
+            var bannerHTML = typeof step.getViewportFormulaHTML === 'function'
+              ? step.getViewportFormulaHTML(SharedState)
+              : '';
+            dom.viewportFormulaBanner.innerHTML = bannerHTML || '';
+            dom.viewportFormulaBanner.classList.toggle('is-visible', Boolean(bannerHTML));
+          }
+
+          dom.narrativeCheck.innerHTML = typeof step.getCheck === 'function'
+            ? step.getCheck(SharedState)
+            : (step.check || '');
+        }
+
+        function syncTimeUIOnly() {
+          var tMax = MathEngine.getMaxTime(SharedState.params.omega);
+          if (dom.timeSlider) {
+            dom.timeSlider.max = tMax.toFixed(6);
+            dom.timeSlider.step = (tMax / 480).toFixed(6);
+            dom.timeSlider.value = MathEngine.clamp(SharedState.params.t, 0, tMax).toFixed(6);
+            setSliderFill(dom.timeSlider);
+          }
+          if (dom.timeVal) {
+            dom.timeVal.textContent = MathEngine.formatTimeLabel(SharedState.params.t, SharedState.params.omega);
+          }
+        }
+
+        function syncPlayButtonUI() {
+          if (!dom.playPauseBtn) return;
+          var playing = Boolean(SharedState.params.isPlaying);
+          dom.playPauseBtn.classList.toggle('is-playing', playing);
+          dom.playPauseBtn.setAttribute('aria-pressed', String(playing));
+          dom.playPauseBtn.innerHTML = (playing ? PAUSE_ICON : PLAY_ICON) +
+            '<span>' + (playing ? 'Pause' : 'Play') + '</span>';
+        }
+
+        /* TEMPLATE_SLOT: Sync Card 2 Phase & Playback controls */
+        function syncExplorerUI() {
+          syncPlayButtonUI();
+          syncTimeUIOnly();
+
+          if (dom.phiSlider) {
+            dom.phiSlider.value = SharedState.params.phi.toFixed(6);
+            setSliderFill(dom.phiSlider);
+          }
+          if (dom.phiVal) {
+            dom.phiVal.textContent = 'φ = ' + MathEngine.formatPhiValue(SharedState.params.phi);
+          }
+          if (dom.turningPointNote) {
+            dom.turningPointNote.classList.toggle('is-visible', MathEngine.isTurningPointPhi(SharedState.params.phi));
+          }
+        }
+
+        function syncRegimeUI() {
+          var matched = MathEngine.findMatchingRegime(SharedState.params.phi);
+          if (matched) {
+            SharedState.regime = matched;
+          }
+          var reg = matched ? MathEngine.REGIMES[matched] : null;
+          dom.regimeHeaderBadge.textContent = reg ? reg.shortName : ('φ = ' + MathEngine.formatPhiValue(SharedState.params.phi));
+
+          for (var i = 0; i < dom.regimeBtns.length; i++) {
+            var b = dom.regimeBtns[i];
+            var active = matched !== null && b.getAttribute('data-regime') === matched;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', String(active));
+          }
+        }
+
+        function syncOverridesUI() {
+          var step = NarrativeStoryboard.steps[SharedState.stepIndex];
+          var buttons = dom.overrideList.querySelectorAll('.tristate-btn');
+          for (var i = 0; i < buttons.length; i++) {
+            var btn = buttons[i];
+            var key = btn.getAttribute('data-overlay');
+            var mode = btn.getAttribute('data-mode');
+            var sel = SharedState.overrides[key] === mode;
+            btn.classList.toggle('is-selected', sel);
+            btn.setAttribute('aria-pressed', String(sel));
+          }
+
+          for (var j = 0; j < OVERLAY_DEFS.length; j++) {
+            var k = OVERLAY_DEFS[j].key;
+            var hint = dom.overrideList.querySelector('[data-auto-hint="' + k + '"]');
+            if (hint) {
+              hint.textContent = SharedState.overrides[k] === 'auto'
+                ? (step.overlays && step.overlays[k] ? ' (on)' : ' (off)')
+                : '';
+            }
+          }
+
+          var count = SharedState.countActiveOverrides();
+          dom.overrideCountBadge.textContent = count === 0 ? 'All Auto' : (count + ' pinned');
+          dom.overrideCountBadge.classList.toggle('has-overrides', count > 0);
+        }
+
+        function syncDockUI() {
+          for (var i = 0; i < dom.speedPillBtns.length; i++) {
+            var b = dom.speedPillBtns[i];
+            var spd = parseFloat(b.getAttribute('data-speed'));
+            var active = Math.abs(spd - SharedState.params.speed) < 0.01;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', String(active));
+          }
+          if (dom.ampSlider) {
+            dom.ampSlider.value = SharedState.params.A.toFixed(2);
+            dom.ampVal.textContent = SharedState.params.A.toFixed(1);
+            setSliderFill(dom.ampSlider);
+          }
+          if (dom.omegaSlider) {
+            dom.omegaSlider.value = SharedState.params.omega.toFixed(2);
+            dom.omegaVal.textContent = SharedState.params.omega.toFixed(1);
+            setSliderFill(dom.omegaSlider);
+          }
+        }
+
+        function syncLegendUI() {
+          var matched = MathEngine.findMatchingRegime(SharedState.params.phi);
+          var reg = matched ? MathEngine.REGIMES[matched] : null;
+          var ov = SharedState.getEffectiveOverlays();
+
+          if (reg) {
+            dom.legendRegimeName.textContent = reg.name;
+            dom.legendFormula.innerHTML = reg.formulaHTML || '';
+            var hasSecondary = Boolean(reg.badgeHTML);
+            dom.legendFormulaSep.style.display = hasSecondary ? '' : 'none';
+            dom.legendSecondaryFormula.innerHTML = reg.badgeHTML || '';
+          } else {
+            dom.legendRegimeName.textContent = 'Custom Phase';
+            dom.legendFormula.innerHTML = MathEngine.buildDynamicCosineHTML(SharedState.params.phi);
+            dom.legendFormulaSep.style.display = '';
+            dom.legendSecondaryFormula.innerHTML = 'φ = ' + MathEngine.formatPhiValue(SharedState.params.phi);
+          }
+
+          for (var i = 0; i < dom.legendItems.length; i++) {
+            var item = dom.legendItems[i];
+            var key = item.getAttribute('data-legend');
+            item.classList.toggle('is-dimmed', !ov[key]);
+          }
+        }
+
+        function syncAllUI() {
+          syncNarrativeUI();
+          syncExplorerUI();
+          syncRegimeUI();
+          syncOverridesUI();
+          syncDockUI();
+          syncLegendUI();
+        }
+
+        function enterStep(targetIndex, options) {
+          var opts = options || {};
+          var total = NarrativeStoryboard.getCount();
+          var clamped = MathEngine.clamp(targetIndex, 0, total - 1);
+          var step = NarrativeStoryboard.steps[clamped];
+
+          SharedState.stepIndex = clamped;
+
+          // Regime & phase transition logic: respect user-pinned regime unless restarting or forced
+          var useDefaultRegime = false;
+          if (opts.forceDefaultRegime && step.defaultRegime) {
+            SharedState.regime = step.defaultRegime;
+            SharedState.userPinnedRegime = false;
+            useDefaultRegime = true;
+          } else if (step.forceRegimeOnEnter && step.defaultRegime) {
+            SharedState.regime = step.defaultRegime;
+            SharedState.userPinnedRegime = false;
+            useDefaultRegime = true;
+          } else if (!SharedState.userPinnedRegime && step.defaultRegime) {
+            SharedState.regime = step.defaultRegime;
+            useDefaultRegime = true;
+          }
+
+          // Deterministic step parameters
+          if (step.params) {
+            SharedState.params.t = step.params.t;
+            SharedState.params.A = step.params.A;
+            SharedState.params.omega = step.params.omega;
+            SharedState.params.isPlaying = Boolean(step.autoPlay && step.params.isPlaying && !opts.skipAutoPlay);
+            if (useDefaultRegime) {
+              SharedState.params.phi = step.params.phi;
+            } else {
+              var pinnedReg = MathEngine.REGIMES[SharedState.regime];
+              SharedState.params.phi = pinnedReg ? pinnedReg.phi : step.params.phi;
+            }
+          }
+
+          syncAllUI();
+          if (opts.instant) {
+            Renderer.snapLayoutImmediate();
+          } else {
+            Renderer.markSceneDirty();
+          }
+        }
+
+        function setMobileTab(tabName) {
+          SharedState.activeMobileTab = tabName;
+          dom.leftPanel.setAttribute('data-active-tab', tabName);
+
+          for (var i = 0; i < dom.mobileTabs.length; i++) {
+            var btn = dom.mobileTabs[i];
+            var active = btn.getAttribute('data-tab') === tabName;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-selected', String(active));
+          }
+
+          if (SharedState.sheetCollapsed) {
+            setSheetCollapsed(false);
+          } else {
+            Renderer.scheduleResize();
+          }
+        }
+
+        function setSheetCollapsed(collapsed) {
+          SharedState.sheetCollapsed = Boolean(collapsed);
+          dom.leftPanel.classList.toggle('is-sheet-collapsed', SharedState.sheetCollapsed);
+          dom.sheetCollapseBtn.setAttribute('aria-expanded', String(!SharedState.sheetCollapsed));
+          dom.sheetCollapseBtn.setAttribute('aria-label', SharedState.sheetCollapsed ? 'Expand control sheet' : 'Collapse control sheet');
+          dom.sheetCollapseLabel.textContent = SharedState.sheetCollapsed ? 'Expand' : 'Collapse';
+          Renderer.scheduleResize();
+        }
+
+        function toggleTheme() {
+          SharedState.theme = SharedState.theme === 'dark' ? 'light' : 'dark';
+          dom.html.setAttribute('data-theme', SharedState.theme);
+          dom.themeToggleLabel.textContent = SharedState.theme === 'dark' ? 'Light' : 'Dark';
+          Renderer.applyTheme();
+        }
+
+        function bindEvents() {
+          // Header controls
+          dom.themeToggleBtn.addEventListener('click', toggleTheme);
+
+          dom.resetViewBtn.addEventListener('click', function () {
+            SharedState.params.speed = 1.0;
+            enterStep(SharedState.stepIndex, { forceDefaultRegime: true });
+          });
+
+          dom.restartNarrativeBtn.addEventListener('click', function () {
+            SharedState.params.speed = 1.0;
+            SharedState.resetOverrides();
+            enterStep(0, { forceDefaultRegime: true });
+          });
+
+          // Desktop collapsible section headers (ignored on mobile < 900px)
+          var headers = document.querySelectorAll('.section-header[data-toggle-section]');
+          for (var h = 0; h < headers.length; h++) {
+            headers[h].addEventListener('click', function (e) {
+              if (e.target.closest('.stepper-group')) return;
+              if (window.innerWidth < 900) return;
+              var secId = this.getAttribute('data-toggle-section');
+              var sec = document.getElementById(secId);
+              if (!sec) return;
+              var collapsed = sec.classList.toggle('is-collapsed');
+              var cbtn = sec.querySelector('.collapse-btn');
+              if (cbtn) cbtn.setAttribute('aria-expanded', String(!collapsed));
+            });
+          }
+
+          // Mobile sheet tab bar & collapse button
+          for (var t = 0; t < dom.mobileTabs.length; t++) {
+            dom.mobileTabs[t].addEventListener('click', function () {
+              setMobileTab(this.getAttribute('data-tab'));
+            });
+          }
+          dom.sheetCollapseBtn.addEventListener('click', function () {
+            setSheetCollapsed(!SharedState.sheetCollapsed);
+          });
+
+          // Narrative Back / Next stepper
+          dom.stepBackBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (SharedState.stepIndex > 0) enterStep(SharedState.stepIndex - 1);
+          });
+
+          dom.stepNextBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (SharedState.stepIndex < NarrativeStoryboard.getCount() - 1) {
+              enterStep(SharedState.stepIndex + 1);
+            }
+          });
+
+          // Presenter-clicker & keyboard navigation (ignored inside form inputs)
+          document.addEventListener('keydown', function (e) {
+            var active = document.activeElement;
+            if (active) {
+              var tag = active.tagName;
+              if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || active.isContentEditable) {
+                return;
+              }
+            }
+            if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+              if (SharedState.stepIndex < NarrativeStoryboard.getCount() - 1) {
+                e.preventDefault();
+                enterStep(SharedState.stepIndex + 1);
+              }
+            } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+              if (SharedState.stepIndex > 0) {
+                e.preventDefault();
+                enterStep(SharedState.stepIndex - 1);
+              }
+            }
+          });
+
+          /* TEMPLATE_SLOT: Bind Card 2 Phase & Playback controls */
+          dom.playPauseBtn.addEventListener('click', function () {
+            SharedState.params.isPlaying = !SharedState.params.isPlaying;
+            syncPlayButtonUI();
+            Renderer.markSceneDirty();
+          });
+
+          dom.resetTimeBtn.addEventListener('click', function () {
+            SharedState.params.isPlaying = false;
+            SharedState.params.t = 0;
+            syncExplorerUI();
+            Renderer.markSceneDirty();
+          });
+
+          dom.timeSlider.addEventListener('input', function () {
+            SharedState.params.isPlaying = false;
+            var tMax = MathEngine.getMaxTime(SharedState.params.omega);
+            SharedState.params.t = MathEngine.clamp(parseFloat(this.value), 0, tMax);
+            syncExplorerUI();
+            Renderer.markSceneDirty();
+          });
+
+          dom.phiSlider.addEventListener('input', function () {
+            var val = parseFloat(this.value);
+            SharedState.params.phi = MathEngine.clamp(val, -MathEngine.PI, MathEngine.PI);
+            if (Math.abs(SharedState.params.phi) < 1e-4) SharedState.params.phi = 0;
+            SharedState.userPinnedRegime = false;
+            syncExplorerUI();
+            syncNarrativeUI();
+            syncRegimeUI();
+            syncLegendUI();
+            Renderer.markSceneDirty();
+          });
+
+          dom.flipPhiBtn.addEventListener('click', function () {
+            var cur = SharedState.params.phi;
+            if (!MathEngine.isTurningPointPhi(cur)) {
+              SharedState.params.phi = MathEngine.normalizePhi(-cur);
+              SharedState.userPinnedRegime = false;
+            }
+            Renderer.triggerFlipPulse();
+            syncExplorerUI();
+            syncNarrativeUI();
+            syncRegimeUI();
+            syncLegendUI();
+            Renderer.markSceneDirty();
+          });
+
+          // Reset Overrides to Auto
+          dom.resetOverridesBtn.addEventListener('click', function () {
+            SharedState.resetOverrides();
+            syncOverridesUI();
+            syncLegendUI();
+            Renderer.markSceneDirty();
+          });
+
+          // Viewport legend toggle (collapsed by default)
+          dom.legendToggleBtn.addEventListener('click', function () {
+            var collapsed = dom.viewportLegendWrap.classList.toggle('is-collapsed');
+            dom.legendToggleBtn.setAttribute('aria-expanded', String(!collapsed));
+          });
+
+          // Desktop floating bottom dock
+          dom.dockToggleBtn.addEventListener('click', function () {
+            var collapsed = dom.bottomDockWrap.classList.toggle('is-collapsed');
+            dom.dockToggleBtn.setAttribute('aria-expanded', String(!collapsed));
+            Renderer.markSceneDirty();
+          });
+
+          dom.speedPillGroup.addEventListener('click', function (e) {
+            var btn = e.target.closest('.dock-speed-btn');
+            if (!btn) return;
+            SharedState.params.speed = parseFloat(btn.getAttribute('data-speed')) || 1.0;
+            syncDockUI();
+          });
+
+          dom.ampSlider.addEventListener('input', function () {
+            SharedState.params.A = MathEngine.clamp(parseFloat(this.value), 0.60, 1.00);
+            syncDockUI();
+            Renderer.markSceneDirty();
+          });
+
+          dom.omegaSlider.addEventListener('input', function () {
+            var oldTMax = MathEngine.getMaxTime(SharedState.params.omega);
+            var frac = oldTMax > 0 ? SharedState.params.t / oldTMax : 0;
+            SharedState.params.omega = MathEngine.clamp(parseFloat(this.value), 0.50, 2.00);
+            SharedState.params.t = frac * MathEngine.getMaxTime(SharedState.params.omega);
+            syncDockUI();
+            syncTimeUIOnly();
+            Renderer.markSceneDirty();
+          });
+        }
+
+        function init() {
+          cacheDOM();
+          buildRegimeButtons();
+          buildOverrideAndLegendRows();
+          bindEvents();
+
+          if (!MathEngine.runSelfCheck()) {
+            setWarning('Numerical self-check detected a discrepancy.');
+          }
+
+          Renderer.init(dom.viewportWrap, {
+            onAnimSync: function (kind) {
+              if (kind === 'playback') {
+                syncTimeUIOnly();
+              }
+            },
+            onPointerInteract: function (kind) {
+              if (kind === 'phi') {
+                SharedState.userPinnedRegime = false;
+                syncExplorerUI();
+                syncNarrativeUI();
+                syncRegimeUI();
+                syncLegendUI();
+              } else {
+                syncExplorerUI();
+              }
+            },
+            onStatusWarning: function (msg) {
+              setWarning(msg);
+            }
+          });
+
+          // Boot cleanly at Step 1 (first regime, instant initial layout)
+          enterStep(0, { forceDefaultRegime: true, instant: true });
+        }
+
+        return { init: init };
+      })();
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', UIController.init);
+      } else {
+        UIController.init();
+      }
+    })();
+  </script>
+</body>
+</html>

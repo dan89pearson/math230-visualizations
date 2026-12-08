@@ -1,0 +1,3435 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <!-- TEMPLATE_SLOT: Page Title -->
+  <title>Topic Title — Interactive 3D Lecture Visualization</title>
+
+  <!-- Google Fonts with safe system fallbacks -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=STIX+Two+Text:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap">
+
+  <!-- Three.js r147 classic CDN scripts (no modules; works via file:// and HTTPS).
+       Remove these two script tags only for pure 2D HTML5 <canvas> visualizations. -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+
+  <style>
+    /* =====================================================================
+       LOCKED SHELL: THEME TOKENS (High-Contrast Dark Default + Light Theme)
+       ===================================================================== */
+    :root,
+    html[data-theme="dark"] {
+      /* Set to 4 for [Narrative | <Topic Tab> | Controls | Collapse],
+         or 3 for [Narrative | Controls | Collapse] on lightweight apps. */
+      --mobile-sheet-cols: 4;
+
+      --bg-app: #0f172a;
+      --bg-surface: #1e293b;
+      --bg-elevated: #253349;
+      --bg-inset: #0f172a;
+      --bg-canvas: #0b0f19;
+      --border-hairline: #334155;
+      --border-strong: #475569;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --btn-primary: #2563eb;
+      --btn-primary-hover: #1d4ed8;
+      --btn-primary-text: #ffffff;
+      --btn-ghost-hover: #2c3c55;
+
+      /* Saturated Math Element Colors (Dark) */
+      --math-blue: #1d6bff;
+      --math-green: #10d97a;
+      --math-red: #f43f5e;
+      --math-amber: #fbbf24;
+      --math-indigo: #6366f1;
+      --math-neutral: #64748b;
+
+      /* Solid / High-Opacity Floating Surfaces (opaque, no backdrop-filter) */
+      --overlay-bg: rgba(15, 23, 42, 0.92);
+      --dock-bg: rgba(30, 41, 59, 0.95);
+      --callout-bg: rgba(37, 99, 235, 0.12);
+      --callout-border: #3b82f6;
+      --warn-bg: #78350f;
+      --warn-border: #f59e0b;
+      --warn-text: #fef3c7;
+
+      --slider-track: #334155;
+      --slider-fill: #2563eb;
+      --slider-thumb: #f8fafc;
+      --slider-thumb-ring: #2563eb;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28);
+      --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.42);
+      --scrollbar-thumb: #475569;
+      color-scheme: dark;
+    }
+
+    html[data-theme="light"] {
+      --bg-app: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f8fafc;
+      --bg-inset: #f1f5f9;
+      --bg-canvas: #f4f7fb;
+      --border-hairline: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+
+      --btn-primary: #2563eb;
+      --btn-primary-hover: #1d4ed8;
+      --btn-primary-text: #ffffff;
+      --btn-ghost-hover: #e2e8f0;
+
+      /* Saturated Math Element Colors (Light) */
+      --math-blue: #0044dd;
+      --math-green: #059669;
+      --math-red: #dc2626;
+      --math-amber: #d97706;
+      --math-indigo: #4338ca;
+      --math-neutral: #94a3b8;
+
+      /* Solid / High-Opacity Floating Surfaces (opaque, no backdrop-filter) */
+      --overlay-bg: rgba(255, 255, 255, 0.94);
+      --dock-bg: rgba(255, 255, 255, 0.96);
+      --callout-bg: rgba(37, 99, 235, 0.08);
+      --callout-border: #2563eb;
+      --warn-bg: #fef3c7;
+      --warn-border: #d97706;
+      --warn-text: #78350f;
+
+      --slider-track: #cbd5e1;
+      --slider-fill: #2563eb;
+      --slider-thumb: #ffffff;
+      --slider-thumb-ring: #2563eb;
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --shadow-float: 0 8px 22px rgba(15, 23, 42, 0.14);
+      --scrollbar-thumb: #94a3b8;
+      color-scheme: light;
+    }
+
+    /* =====================================================================
+       LOCKED SHELL: BASE RESET & TYPOGRAPHY
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--btn-primary);
+      outline-offset: 2px;
+    }
+
+    /* STIX Two Text Mathematical Typography */
+    .math {
+      font-family: 'STIX Two Text', 'Cambria Math', 'Times New Roman', Georgia, serif;
+      font-size: 1.06em;
+      letter-spacing: 0.008em;
+      white-space: nowrap;
+    }
+
+    .math-inline {
+      font-family: 'STIX Two Text', 'Cambria Math', 'Times New Roman', Georgia, serif;
+      font-size: 1.05em;
+      letter-spacing: 0.005em;
+    }
+
+    .mvar {
+      font-style: italic;
+      font-weight: 400;
+    }
+
+    .mvec {
+      font-style: normal;
+      font-weight: 700;
+    }
+
+    .math sup, .math sub,
+    .math-inline sup, .math-inline sub {
+      font-size: 0.72em;
+      line-height: 0;
+    }
+
+    .math-int-op {
+      font-family: 'STIX Two Text', 'Cambria Math', 'Segoe UI Symbol', Georgia, serif;
+      font-size: 1.56em;
+      line-height: 1;
+      vertical-align: -0.14em;
+      font-weight: 400;
+    }
+
+    .math-int-sub {
+      display: inline-block;
+      font-size: 0.68em;
+      line-height: 1;
+      position: relative;
+      top: 0.98em;
+      margin-left: -0.10em;
+      margin-right: 0.22em;
+    }
+
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1.05;
+      font-size: 0.84em;
+      margin: 0 0.14em;
+    }
+
+    .math-frac-num {
+      display: block;
+      padding: 0 0.14em 0.08em;
+      border-bottom: 1px solid currentColor;
+    }
+
+    .math-frac-den {
+      display: block;
+      padding: 0.08em 0.14em 0;
+    }
+
+    .math-delim {
+      display: inline-block;
+      font-size: 1.52em;
+      font-weight: 300;
+      line-height: 1;
+      vertical-align: middle;
+    }
+
+    .narrative-prose .math-frac {
+      font-size: 0.78em;
+      margin: 0 0.10em;
+      vertical-align: middle;
+    }
+
+    .narrative-title .math-frac {
+      font-size: 0.76em;
+      margin: 0 0.12em;
+      vertical-align: middle;
+    }
+
+    .sign-pos { color: var(--math-green); }
+    .sign-neg { color: var(--math-red); }
+    .sign-zero { color: var(--text-secondary); }
+
+    /* IBM Plex Mono for compact structural UI indicators and tabular readouts */
+    .mono {
+      font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =====================================================================
+       LOCKED SHELL: ROOT & SLIM SINGLE-ROW HEADER (.topbar)
+       ===================================================================== */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-app);
+    }
+
+    .topbar {
+      flex: 0 0 auto;
+      height: 40px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: nowrap;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-hairline);
+      z-index: 20;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    .topbar-brand {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text-primary);
+      flex: 0 0 auto;
+    }
+
+    .topbar-subtitle {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+      flex-wrap: nowrap;
+    }
+
+    .topbar-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 4px 10px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .topbar-btn:hover {
+      background: var(--btn-ghost-hover);
+      border-color: var(--border-strong);
+    }
+
+    .topbar-btn.is-primary {
+      background: var(--btn-primary);
+      border-color: var(--btn-primary);
+      color: var(--btn-primary-text);
+    }
+
+    .topbar-btn.is-primary:hover {
+      background: var(--btn-primary-hover);
+      border-color: var(--btn-primary-hover);
+    }
+
+    .topbar-btn svg {
+      width: 14px;
+      height: 14px;
+      flex: 0 0 auto;
+      display: block;
+    }
+
+    .topbar-btn svg.theme-icon-sun { display: block; }
+    .topbar-btn svg.theme-icon-moon { display: none; }
+    html[data-theme="light"] .topbar-btn svg.theme-icon-sun { display: none; }
+    html[data-theme="light"] .topbar-btn svg.theme-icon-moon { display: block; }
+
+    /* =====================================================================
+       LOCKED SHELL: DESKTOP WORKSPACE SPLIT (>= 900px)
+       ===================================================================== */
+    .workspace {
+      display: flex;
+      flex-direction: row;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #leftPanel {
+      width: 452px;
+      flex: 0 0 452px;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--bg-app);
+      border-right: 1px solid var(--border-hairline);
+      scroll-behavior: smooth;
+      scrollbar-width: thin;
+      scrollbar-color: var(--scrollbar-thumb) transparent;
+    }
+
+    #leftPanel::-webkit-scrollbar { width: 6px; }
+    #leftPanel::-webkit-scrollbar-track { background: transparent; }
+    #leftPanel::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 999px;
+    }
+
+    /* Hidden on desktop; shown on mobile < 900px */
+    .mobile-sheet-bar {
+      display: none;
+    }
+
+    /* Single-DOM Rule: display: contents on desktop so cards stack directly inside #leftPanel */
+    .left-panel-body {
+      display: contents;
+    }
+
+    /* =====================================================================
+       LOCKED SHELL: PANEL SECTION CARDS
+       ===================================================================== */
+    .panel-section {
+      display: flex;
+      flex-direction: column;
+      flex: 0 0 auto;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 10px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      min-height: 36px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-hairline);
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.14s ease;
+    }
+
+    .section-header:hover {
+      background: var(--bg-elevated);
+    }
+
+    .panel-section.is-collapsed .section-header {
+      border-bottom-color: transparent;
+    }
+
+    .panel-section.is-collapsed .section-body {
+      display: none;
+    }
+
+    .section-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .section-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.055em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .section-header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+
+    .section-meta-pill {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .section-meta-pill.has-overrides {
+      color: var(--btn-primary);
+      border-color: var(--btn-primary);
+    }
+
+    .collapse-btn {
+      width: 22px;
+      height: 22px;
+      padding: 0;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.16s ease, color 0.14s ease;
+    }
+
+    .collapse-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .collapse-btn svg {
+      width: 14px;
+      height: 14px;
+      display: block;
+    }
+
+    .panel-section.is-collapsed .collapse-btn {
+      transform: rotate(-90deg);
+    }
+
+    .section-body {
+      padding: 11px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* =====================================================================
+       LOCKED SHELL: CARD 1 — LECTURE NARRATIVE
+       ===================================================================== */
+    .narrative-header {
+      padding: 6px 10px 6px 12px;
+    }
+
+    #stepCounterBadge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .stepper-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .step-nav-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      transition: background-color 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+    }
+
+    .step-nav-btn:hover:not(:disabled) {
+      background: var(--btn-ghost-hover);
+      border-color: var(--border-strong);
+    }
+
+    .step-nav-btn.is-next:not(:disabled) {
+      background: var(--btn-primary);
+      border-color: var(--btn-primary);
+      color: var(--btn-primary-text);
+    }
+
+    .step-nav-btn.is-next:hover:not(:disabled) {
+      background: var(--btn-primary-hover);
+      border-color: var(--btn-primary-hover);
+    }
+
+    .step-nav-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .narrative-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -0.012em;
+      color: var(--text-primary);
+    }
+
+    .narrative-prose {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.54;
+      color: var(--text-secondary);
+    }
+
+    /* Optional Formula Bridge Box inside Lecture Narrative */
+    .formula-bridge-box {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .formula-bridge-box.is-visible {
+      display: flex;
+    }
+
+    .formula-bridge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12.2px;
+      color: var(--text-primary);
+      line-height: 1.35;
+    }
+
+    .formula-bridge-row.is-total {
+      padding-top: 4px;
+      border-top: 1px dashed var(--border-hairline);
+      font-weight: 600;
+    }
+
+    .formula-align-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      column-gap: 6px;
+      row-gap: 6px;
+      width: 100%;
+      align-items: center;
+      font-size: 12.6px;
+      color: var(--text-primary);
+      line-height: 1.42;
+    }
+
+    .formula-align-lhs {
+      text-align: right;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .formula-align-rhs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .formula-sign-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .formula-sign-pill.is-pos {
+      background: rgba(22, 198, 79, 0.16);
+      color: var(--math-green);
+      border: 1px solid var(--math-green);
+    }
+
+    .formula-sign-pill.is-neg {
+      background: rgba(255, 59, 59, 0.15);
+      color: var(--math-red);
+      border: 1px solid var(--math-red);
+    }
+
+    .formula-sign-pill.is-zero {
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-muted);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .visual-check-box {
+      padding: 7px 10px;
+      border-radius: 6px;
+      border-left: 3px solid var(--callout-border);
+      background: var(--callout-bg);
+      font-size: 12.2px;
+      line-height: 1.44;
+      color: var(--text-primary);
+    }
+
+    .visual-check-label {
+      font-weight: 700;
+      color: var(--callout-border);
+      margin-right: 4px;
+    }
+
+    .narrative-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kbd-tag {
+      display: inline-block;
+      padding: 0 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-inset);
+      font-size: 10px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    /* =====================================================================
+       LOCKED SHELL: REUSABLE INTERACTIVE CONTROL PRIMITIVES
+       ===================================================================== */
+    .control-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .control-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .control-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .control-value {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      padding: 1px 7px;
+      border-radius: 5px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"].styled-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 22px;
+      margin: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"].styled-slider::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: linear-gradient(
+        to right,
+        var(--slider-fill) 0%,
+        var(--slider-fill) var(--fill-pct, 0%),
+        var(--slider-track) var(--fill-pct, 0%),
+        var(--slider-track) 100%
+      );
+    }
+
+    input[type="range"].styled-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      margin-top: -5px;
+      border-radius: 50%;
+      background: var(--slider-thumb);
+      border: 2.5px solid var(--slider-thumb-ring);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease;
+    }
+
+    input[type="range"].styled-slider:hover::-webkit-slider-thumb {
+      transform: scale(1.1);
+    }
+
+    input[type="range"].styled-slider::-moz-range-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--slider-track);
+    }
+
+    input[type="range"].styled-slider::-moz-range-progress {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--slider-fill);
+    }
+
+    input[type="range"].styled-slider::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--slider-thumb);
+      border: 2.5px solid var(--slider-thumb-ring);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    .pill-group {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+      gap: 5px;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 29px;
+      padding: 0 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .pill-btn:hover {
+      background: var(--btn-ghost-hover);
+      color: var(--text-primary);
+    }
+
+    .pill-btn.is-active {
+      background: var(--btn-primary);
+      border-color: var(--btn-primary);
+      color: var(--btn-primary-text);
+    }
+
+    .explorer-divider {
+      height: 1px;
+      background: var(--border-hairline);
+      margin: 1px 0;
+    }
+
+    .action-btn-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 6px;
+    }
+
+    .play-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 31px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .play-btn:hover {
+      background: var(--btn-ghost-hover);
+      border-color: var(--border-strong);
+    }
+
+    .play-btn.is-playing {
+      background: var(--btn-primary);
+      border-color: var(--btn-primary);
+      color: var(--btn-primary-text);
+    }
+
+    .play-btn svg {
+      width: 13px;
+      height: 13px;
+      flex: 0 0 auto;
+    }
+
+    /* Optional Coupled 2D Canvas Slot (for coupled 2D-to-3D topics inside Card 2) */
+    .coupled-canvas-wrap {
+      width: 100%;
+      height: 210px;
+      border-radius: 8px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-canvas);
+      overflow: hidden;
+      position: relative;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    /* =====================================================================
+       LOCKED SHELL: CARD 3 — REGIMES & EXAMPLES
+       ===================================================================== */
+    .regime-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .regime-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 10px;
+      text-align: left;
+      border-radius: 8px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .regime-btn:hover {
+      background: var(--btn-ghost-hover);
+      border-color: var(--border-strong);
+    }
+
+    .regime-btn.is-active {
+      border-color: var(--btn-primary);
+      background: var(--callout-bg);
+      box-shadow: inset 0 0 0 1px var(--btn-primary);
+    }
+
+    .regime-info {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .regime-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .regime-formula {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .regime-badge {
+      flex: 0 0 auto;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hairline);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .regime-btn.is-active .regime-badge {
+      border-color: var(--btn-primary);
+      color: var(--text-primary);
+    }
+
+    /* =====================================================================
+       LOCKED SHELL: CARD 4 — VISUAL OVERLAY OVERRIDES (TRI-STATE)
+       ===================================================================== */
+    .override-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .override-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 6px;
+      border-radius: 7px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .override-label-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex: 0 0 auto;
+    }
+
+    .swatch-blue { background: var(--math-blue); }
+    .swatch-green { background: var(--math-green); }
+    .swatch-red { background: var(--math-red); }
+    .swatch-amber { background: var(--math-amber); }
+    .swatch-indigo { background: var(--math-indigo); }
+    .swatch-neutral { background: var(--math-neutral); }
+    .swatch-split-sign {
+      background: linear-gradient(135deg, var(--math-green) 0%, var(--math-green) 50%, var(--math-red) 50%, var(--math-red) 100%);
+    }
+    .swatch-split-pair {
+      background: linear-gradient(135deg, var(--math-amber) 0%, var(--math-amber) 50%, var(--math-indigo) 50%, var(--math-indigo) 100%);
+    }
+
+    .override-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .override-auto-state {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-left: 2px;
+    }
+
+    .tristate-group {
+      display: inline-grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-inset);
+      flex: 0 0 auto;
+    }
+
+    .tristate-btn {
+      height: 24px;
+      min-width: 44px;
+      padding: 0 6px;
+      border: none;
+      border-right: 1px solid var(--border-hairline);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .tristate-btn:last-child { border-right: none; }
+    .tristate-btn:hover { color: var(--text-primary); }
+
+    .tristate-btn.is-selected[data-mode="auto"] {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+
+    .tristate-btn.is-selected[data-mode="on"] {
+      background: var(--math-green);
+      color: #ffffff;
+    }
+
+    .tristate-btn.is-selected[data-mode="off"] {
+      background: var(--math-red);
+      color: #ffffff;
+    }
+
+    .reset-overrides-btn {
+      width: 100%;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .reset-overrides-btn:hover {
+      background: var(--btn-ghost-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    /* =====================================================================
+       LOCKED SHELL: RIGHT PANEL VIEWPORT & OVERLAYS (opaque, no blur filter)
+       ===================================================================== */
+    .right-panel {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+      background: var(--bg-canvas);
+      overflow: hidden;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    #viewportCanvasWrap {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      overscroll-behavior: none;
+    }
+
+    #viewportCanvasWrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      overscroll-behavior: none;
+      cursor: grab;
+    }
+
+    #viewportCanvasWrap canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Orientation Legend (Top-Left, collapsed by default with compact toggle) */
+    .viewport-legend-wrap {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      max-width: 310px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 5px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .legend-toggle-btn {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 25px;
+      padding: 0 9px;
+      border-radius: 7px;
+      background: var(--overlay-bg);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      box-shadow: var(--shadow-card);
+      transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .legend-toggle-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .legend-toggle-btn svg {
+      width: 11px;
+      height: 11px;
+      transition: transform 0.16s ease;
+    }
+
+    .viewport-legend-wrap.is-collapsed .legend-toggle-btn svg {
+      transform: rotate(-90deg);
+    }
+
+    .viewport-legend {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 9px;
+      background: var(--overlay-bg);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-float);
+      pointer-events: none;
+    }
+
+    .viewport-legend-wrap.is-collapsed .viewport-legend {
+      display: none;
+    }
+
+    .legend-regime-name {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      line-height: 1.25;
+    }
+
+    .legend-formula-row {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      margin-top: 2px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    .legend-dot-sep {
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      margin-top: 6px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      line-height: 1.3;
+      transition: opacity 0.16s ease;
+    }
+
+    .legend-item.is-dimmed {
+      opacity: 0.34;
+    }
+
+    .legend-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      flex: 0 0 auto;
+    }
+
+    /* Optional Floating Equation Pill Centered at Top of Viewport */
+    .viewport-formula-banner {
+      display: none;
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100% - 140px);
+      padding: 8px 18px 12px;
+      border-radius: 10px;
+      background: var(--overlay-bg);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-float);
+      color: var(--text-primary);
+      font-size: clamp(13px, 1.35vw, 16px);
+      font-weight: 600;
+      line-height: 1.35;
+      text-align: center;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 9;
+    }
+
+    .viewport-formula-banner.is-visible {
+      display: block;
+    }
+
+    /* Warning / Singularity Status Badge (hidden unless triggered) */
+    .singular-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      max-width: 360px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.35;
+      box-shadow: var(--shadow-float);
+      z-index: 15;
+      display: none;
+    }
+
+    .singular-badge.is-visible {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* Desktop-Only Collapsible Floating Bottom Viewport Dock (no backdrop-filter) */
+    .bottom-dock-wrap {
+      position: absolute;
+      left: 50%;
+      bottom: 12px;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      z-index: 12;
+      max-width: calc(100% - 24px);
+    }
+
+    .dock-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 22px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-hairline);
+      background: var(--dock-bg);
+      color: var(--text-muted);
+      font-size: 10.5px;
+      font-weight: 600;
+      box-shadow: var(--shadow-card);
+      transition: color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .dock-toggle-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .dock-toggle-btn svg {
+      width: 11px;
+      height: 11px;
+      transition: transform 0.16s ease;
+    }
+
+    .bottom-dock-wrap.is-collapsed .dock-toggle-btn svg {
+      transform: rotate(180deg);
+    }
+
+    .bottom-dock {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: var(--dock-bg);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-float);
+      white-space: nowrap;
+    }
+
+    .bottom-dock-wrap.is-collapsed .bottom-dock {
+      display: none;
+    }
+
+    .dock-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 20px;
+      background: var(--border-hairline);
+      flex: 0 0 auto;
+    }
+
+    .dock-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .dock-cam-btn {
+      height: 25px;
+      padding: 0 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .dock-cam-btn:hover {
+      background: var(--btn-ghost-hover);
+      border-color: var(--border-strong);
+    }
+
+    .dock-slider {
+      width: 82px !important;
+    }
+
+    .dock-val {
+      font-size: 11px;
+      color: var(--text-secondary);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    /* =====================================================================
+       LOCKED SHELL: MOBILE LAYOUT (< 900px) — 50/50 TABBED BOTTOM SHEET
+       ===================================================================== */
+    @media (max-width: 899px) {
+      .app-shell {
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+      }
+
+      .topbar {
+        height: 36px;
+        padding: 4px 10px;
+        flex-wrap: nowrap;
+        gap: 6px;
+      }
+
+      .topbar-brand {
+        font-size: 14px;
+      }
+
+      .topbar-subtitle,
+      .desktop-only-label {
+        display: none !important;
+      }
+
+      .topbar-btn {
+        height: 28px;
+        padding: 0 9px;
+        font-size: 12px;
+      }
+
+      #themeToggleBtn {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+      }
+
+      .workspace {
+        flex-direction: column;
+      }
+
+      .right-panel {
+        order: 1;
+        flex: 1 1 50%;
+        min-height: 0;
+        width: 100%;
+      }
+
+      /* Completely hide desktop floating dock on mobile */
+      .bottom-dock-wrap {
+        display: none !important;
+      }
+
+      .viewport-formula-banner {
+        top: 44px;
+        max-width: calc(100% - 14px);
+        padding: 5px 10px 8px;
+        font-size: clamp(9.5px, 2.75vw, 13.5px);
+        white-space: nowrap;
+      }
+
+      .viewport-formula-banner .math-frac {
+        margin: 0 0.08em;
+      }
+
+      /* Compact mobile orientation legend */
+      .viewport-legend-wrap {
+        top: 8px;
+        left: 8px;
+        max-width: 46%;
+        gap: 4px;
+      }
+
+      .legend-toggle-btn {
+        height: 24px;
+        padding: 0 8px;
+        font-size: 10.5px;
+      }
+
+      .viewport-legend {
+        padding: 5px 7px;
+        border-radius: 7px;
+      }
+
+      .legend-regime-name { font-size: 9.5px; }
+      .legend-formula-row { font-size: 10px; gap: 2px 5px; padding-bottom: 4px; }
+      .legend-dot-sep, .legend-item.is-dimmed { display: none; }
+      .legend-items { gap: 2px 6px; margin-top: 4px; }
+      .legend-item { font-size: 10px; gap: 4px; }
+      .legend-swatch { width: 7px; height: 7px; }
+
+      /* Mobile warning badge pinned as bottom banner inside .right-panel */
+      .singular-badge {
+        top: auto;
+        right: 8px;
+        left: 8px;
+        bottom: 8px;
+        max-width: none;
+        font-size: 11px;
+        padding: 6px 10px;
+      }
+
+      /* Permanently docked, collapsible, tabbed bottom sheet */
+      #leftPanel {
+        order: 2;
+        flex: 0 0 50%;
+        height: 50%;
+        max-height: 50%;
+        width: 100%;
+        padding: 0;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        gap: 0;
+        border-right: none;
+        border-top: 1px solid var(--border-strong);
+        background: var(--bg-app);
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+
+      #leftPanel.is-sheet-collapsed {
+        flex: 0 0 auto;
+        height: auto;
+        max-height: none;
+      }
+
+      #leftPanel.is-sheet-collapsed .left-panel-body {
+        display: none;
+      }
+
+      /* Ultra-thin single-row equal-column strip ending in inline Collapse/Expand */
+      .mobile-sheet-bar {
+        display: grid;
+        grid-template-columns: repeat(var(--mobile-sheet-cols, 4), 1fr);
+        gap: 4px;
+        min-height: 32px;
+        padding: 3px 6px;
+        flex: 0 0 auto;
+        background: var(--bg-surface);
+        border-bottom: 1px solid var(--border-hairline);
+        align-items: center;
+      }
+
+      #leftPanel.is-sheet-collapsed .mobile-sheet-bar {
+        border-bottom-color: transparent;
+      }
+
+      .mobile-tab-list {
+        display: contents;
+      }
+
+      .mobile-tab-btn,
+      #sheetCollapseBtn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        height: 26px;
+        padding: 0 4px;
+        border-radius: 5px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
+        min-width: 0;
+      }
+
+      .mobile-tab-btn.is-active {
+        background: var(--btn-primary);
+        color: var(--btn-primary-text);
+        border-color: var(--btn-primary);
+      }
+
+      #sheetCollapseBtn {
+        border-color: var(--border-hairline);
+        background: var(--bg-elevated);
+        color: var(--text-secondary);
+      }
+
+      #sheetCollapseBtn svg {
+        width: 12px;
+        height: 12px;
+        transition: transform 0.16s ease;
+      }
+
+      #leftPanel.is-sheet-collapsed #sheetCollapseBtn svg {
+        transform: rotate(180deg);
+      }
+
+      /* Scrollable sheet content body */
+      .left-panel-body {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 8px;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+      }
+
+      /* Tab-to-card Single-DOM visibility */
+      #leftPanel .panel-section { display: none; }
+      #leftPanel[data-active-tab="narrative"] .panel-section[data-mobile-tab="narrative"],
+      #leftPanel[data-active-tab="explore"] .panel-section[data-mobile-tab="explore"],
+      #leftPanel[data-active-tab="controls"] .panel-section[data-mobile-tab="controls"] {
+        display: flex;
+      }
+
+      /* Auto-expand all cards belonging to active tab & hide desktop chevrons */
+      #leftPanel .panel-section.is-collapsed .section-body { display: flex; }
+      #leftPanel .panel-section.is-collapsed .section-header { border-bottom-color: var(--border-hairline); }
+      .collapse-btn { display: none !important; }
+      .section-header { cursor: default; }
+      .section-header:hover { background: var(--bg-surface); }
+
+      /* Hide redundant "Lecture Narrative" title on mobile so badge + compact 26px Back/Next share one row */
+      #narrativeSection .section-title { display: none; }
+      #narrativeSection .narrative-header { padding: 5px 10px; min-height: 36px; }
+      .step-nav-btn { height: 26px; padding: 0 10px; font-size: 12px; }
+      .narrative-hint { display: none; }
+
+      .coupled-canvas-wrap { height: 176px; }
+
+      /* Touch Ergonomics: >= 44x44px hit targets for in-sheet interactive buttons */
+      .pill-btn,
+      .play-btn,
+      .regime-btn,
+      .tristate-btn,
+      .reset-overrides-btn {
+        min-height: 44px;
+        min-width: 44px;
+      }
+
+      .pill-btn { height: 44px; font-size: 13px; }
+      .play-btn { height: 44px; font-size: 12.5px; }
+      .regime-btn { padding: 10px 12px; }
+      .override-row { padding: 4px 6px; }
+      .tristate-btn { height: 44px; min-width: 44px; font-size: 11.5px; }
+      .reset-overrides-btn { height: 44px; font-size: 13px; }
+
+      /* Touch Ergonomics: 26x26px slider thumbs inside 44px-tall hit zones */
+      input[type="range"].styled-slider {
+        height: 44px;
+        font-size: 16px;
+      }
+
+      input[type="range"].styled-slider::-webkit-slider-runnable-track { height: 7px; }
+      input[type="range"].styled-slider::-webkit-slider-thumb {
+        width: 26px;
+        height: 26px;
+        margin-top: -9.5px;
+        border-width: 3px;
+      }
+
+      input[type="range"].styled-slider::-moz-range-track,
+      input[type="range"].styled-slider::-moz-range-progress { height: 7px; }
+      input[type="range"].styled-slider::-moz-range-thumb {
+        width: 26px;
+        height: 26px;
+        border-width: 3px;
+      }
+
+      input, select {
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- LOCKED SHELL: Slim Single-Row Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <!-- TEMPLATE_SLOT: Topic Brand & Concise Math Subtitle -->
+        <span class="topbar-brand">Topic Title</span>
+        <span class="topbar-subtitle">
+          <span class="math"><span class="mvar">f</span>(<span class="mvar">x</span>, <span class="mvar">y</span>, <span class="mvar">z</span>)</span>
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="themeToggleBtn" class="topbar-btn" aria-label="Toggle light or dark theme" title="Toggle Light / Dark Theme">
+          <!-- Sun icon (shown in dark mode to switch to light) -->
+          <svg class="theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <!-- Moon icon (shown in light mode to switch to dark) -->
+          <svg class="theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span id="themeToggleLabel" class="desktop-only-label">Light</span>
+        </button>
+        <button type="button" id="resetViewBtn" class="topbar-btn" title="Reset camera framing for current step">
+          Reset<span class="desktop-only-label"> View</span>
+        </button>
+        <button type="button" id="restartNarrativeBtn" class="topbar-btn is-primary" title="Restart narrative at Step 1">
+          Restart<span class="desktop-only-label"> Narrative</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- LOCKED SHELL: Main Split Workspace (Desktop row / Mobile stacked column) -->
+    <main class="workspace">
+      <!-- Single-DOM Left Sidebar (Desktop 452px) / Docked Tabbed Bottom Sheet (Mobile 50%) -->
+      <aside id="leftPanel" data-active-tab="narrative" aria-label="Lecture controls">
+        <!-- Mobile-Only Ultra-Thin Sheet Bar (set --mobile-sheet-cols: 3 if removing middle tab) -->
+        <div class="mobile-sheet-bar">
+          <div class="mobile-tab-list" role="tablist" aria-label="Control sections">
+            <button type="button" class="mobile-tab-btn is-active" role="tab" aria-selected="true" data-tab="narrative">Narrative</button>
+            <!-- TEMPLATE_SLOT: Rename or remove this middle tab to match Card 2 -->
+            <button type="button" class="mobile-tab-btn" role="tab" aria-selected="false" data-tab="explore">Explore</button>
+            <button type="button" class="mobile-tab-btn" role="tab" aria-selected="false" data-tab="controls">Controls</button>
+          </div>
+          <button type="button" id="sheetCollapseBtn" aria-expanded="true" aria-label="Collapse control sheet">
+            <span id="sheetCollapseLabel">Collapse</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Single-DOM Panel Body (display: contents on desktop) -->
+        <div class="left-panel-body">
+          <!-- CARD 1: Lecture Narrative (Default Expanded on Desktop) -->
+          <section id="narrativeSection" class="panel-section" data-mobile-tab="narrative">
+            <div class="section-header narrative-header" data-toggle-section="narrativeSection">
+              <div class="section-header-left">
+                <span class="section-title">Lecture Narrative</span>
+                <!-- Automatically populated with "Step X of N" from NarrativeStoryboard.steps.length -->
+                <span id="stepCounterBadge" class="mono">Step 1 of 3</span>
+              </div>
+              <div class="section-header-right">
+                <div class="stepper-group">
+                  <button type="button" id="stepBackBtn" class="step-nav-btn" aria-label="Previous step">← Back</button>
+                  <button type="button" id="stepNextBtn" class="step-nav-btn is-next" aria-label="Next step">Next →</button>
+                </div>
+                <button type="button" class="collapse-btn" aria-label="Toggle Lecture Narrative section" aria-expanded="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="section-body">
+              <h2 id="narrativeTitle" class="narrative-title"></h2>
+              <p id="narrativeProse" class="narrative-prose"></p>
+              <div id="narrativeFormulaBox" class="formula-bridge-box" aria-live="polite"></div>
+              <div id="narrativeCheckWrap" class="visual-check-box">
+                <span class="visual-check-label">Visual check:</span>
+                <span id="narrativeCheck"></span>
+              </div>
+              <div class="narrative-hint">
+                <span>Orbit: drag · Zoom: scroll · Pan: right-drag</span>
+                <span><span class="kbd-tag mono">←</span> <span class="kbd-tag mono">→</span> or clicker</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- CARD 2: Primary Topic Interactive Card (Default Expanded on Desktop) -->
+          <!-- TEMPLATE_SLOT: Replace controls inside #explorerSection with topic sliders, pills, play buttons, or a .coupled-canvas-wrap -->
+          <section id="explorerSection" class="panel-section" data-mobile-tab="explore">
+            <div class="section-header" data-toggle-section="explorerSection">
+              <div class="section-header-left">
+                <span class="section-title">Interactive Explorer</span>
+              </div>
+              <div class="section-header-right">
+                <button type="button" class="collapse-btn" aria-label="Toggle Interactive Explorer section" aria-expanded="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="section-body">
+              <!-- Example Parameter Slider -->
+              <div class="control-row">
+                <div class="control-label-row">
+                  <label class="control-label" for="primaryParamSlider">Scale Parameter <span class="math-inline"><span class="mvar">t</span></span></label>
+                  <span id="primaryParamVal" class="control-value mono">t = 1.00</span>
+                </div>
+                <input type="range" id="primaryParamSlider" class="styled-slider" min="0.40" max="1.60" step="0.01" value="1.00">
+              </div>
+
+              <!-- Example Mode Pill Group -->
+              <div class="control-row">
+                <div class="control-label-row">
+                  <span class="control-label">Display Mode</span>
+                  <span id="modePillVal" class="control-value mono">Full</span>
+                </div>
+                <div id="modePillGroup" class="pill-group" role="group" aria-label="Display mode selector">
+                  <button type="button" class="pill-btn is-active" data-mode="full">Full</button>
+                  <button type="button" class="pill-btn" data-mode="slice">Slice</button>
+                </div>
+              </div>
+
+              <div class="explorer-divider"></div>
+
+              <!-- Example Animation Play / Pause Button -->
+              <div class="action-btn-row">
+                <button type="button" id="playPrimaryBtn" class="play-btn">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                  <span>Play Sweep</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <!-- CARD 3: Regimes & Examples (Default Collapsed on Desktop; auto-rendered from MathEngine.REGIMES) -->
+          <section id="regimeSection" class="panel-section is-collapsed" data-mobile-tab="controls">
+            <div class="section-header" data-toggle-section="regimeSection">
+              <div class="section-header-left">
+                <span class="section-title">Regimes &amp; Examples</span>
+              </div>
+              <div class="section-header-right">
+                <span id="regimeHeaderBadge" class="section-meta-pill">Baseline</span>
+                <button type="button" class="collapse-btn" aria-label="Toggle Regimes section" aria-expanded="false">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="section-body">
+              <div id="regimeGrid" class="regime-grid" role="group" aria-label="Topic regimes"></div>
+            </div>
+          </section>
+
+          <!-- CARD 4: Visual Overlay Overrides (Default Collapsed on Desktop; auto-rendered from OVERLAY_DEFS) -->
+          <section id="overrideSection" class="panel-section is-collapsed" data-mobile-tab="controls">
+            <div class="section-header" data-toggle-section="overrideSection">
+              <div class="section-header-left">
+                <span class="section-title">Visual Overlay Overrides</span>
+              </div>
+              <div class="section-header-right">
+                <span id="overrideCountBadge" class="section-meta-pill mono">All Auto</span>
+                <button type="button" class="collapse-btn" aria-label="Toggle Visual Overlay Overrides section" aria-expanded="false">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="section-body">
+              <div id="overrideList" class="override-list"></div>
+              <button type="button" id="resetOverridesBtn" class="reset-overrides-btn">Reset Overrides to Auto</button>
+            </div>
+          </section>
+        </div>
+      </aside>
+
+      <!-- LOCKED SHELL: Right Panel Primary Viewport -->
+      <section class="right-panel" aria-label="Interactive visualization viewport">
+        <div id="viewportCanvasWrap"></div>
+
+        <!-- Optional Floating Equation Banner (auto-shown when active step defines getViewportFormulaHTML) -->
+        <div id="viewportFormulaBanner" class="viewport-formula-banner math" aria-live="polite"></div>
+
+        <!-- Orientation Legend (Top-Left, collapsed by default with compact toggle) -->
+        <div id="viewportLegendWrap" class="viewport-legend-wrap is-collapsed">
+          <button type="button" id="legendToggleBtn" class="legend-toggle-btn" aria-expanded="false" aria-controls="viewportLegend" aria-label="Show or hide viewport legend">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+            <span>Legend</span>
+          </button>
+          <div id="viewportLegend" class="viewport-legend" aria-live="polite">
+            <div id="legendRegimeName" class="legend-regime-name"></div>
+            <div class="legend-formula-row">
+              <span id="legendFormula" class="math"></span>
+              <span id="legendFormulaSep" class="legend-dot-sep" aria-hidden="true">·</span>
+              <span id="legendSecondaryFormula" class="math"></span>
+            </div>
+            <!-- Auto-rendered from OVERLAY_DEFS -->
+            <div id="legendItems" class="legend-items"></div>
+          </div>
+        </div>
+
+        <!-- Warning / Singularity Status Badge (hidden unless WebGL or numerical warning fires) -->
+        <div id="singularBadge" class="singular-badge" role="alert">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span id="singularBadgeText"></span>
+        </div>
+
+        <!-- Desktop-Only Collapsible Floating Bottom Dock -->
+        <div id="bottomDockWrap" class="bottom-dock-wrap">
+          <button type="button" id="dockToggleBtn" class="dock-toggle-btn" aria-expanded="true" aria-label="Toggle camera and display dock">
+            <span>View Controls</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </button>
+          <div class="bottom-dock" role="toolbar" aria-label="Camera presets and display controls">
+            <div class="dock-group">
+              <span class="dock-label">Cam</span>
+              <button type="button" class="dock-cam-btn" data-cam="iso">Iso</button>
+              <button type="button" class="dock-cam-btn" data-cam="px">+X</button>
+              <button type="button" class="dock-cam-btn" data-cam="py">+Y</button>
+              <button type="button" class="dock-cam-btn" data-cam="pz">+Z</button>
+            </div>
+            <div class="dock-sep" aria-hidden="true"></div>
+            <!-- TEMPLATE_SLOT: Keep, rename, or add compact desktop-only display sliders here -->
+            <div class="dock-group">
+              <label class="dock-label" for="surfaceOpacitySlider">Opacity</label>
+              <input type="range" id="surfaceOpacitySlider" class="styled-slider dock-slider" min="0.15" max="0.95" step="0.02" value="0.60">
+              <span id="surfaceOpacityVal" class="dock-val mono">60%</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         SECTION 1: SharedState
+         ===================================================================== */
+      /* TEMPLATE_SLOT: Define all managed visual overlays for this topic.
+         SharedState.overrides, the Override card, and the Legend auto-sync from this array. */
+      var OVERLAY_DEFS = [
+        { key: 'primaryObject', label: 'Primary Geometry', swatch: 'swatch-blue',    legendLabel: 'Primary' },
+        { key: 'accentOverlay', label: 'Accent Overlay',   swatch: 'swatch-amber',   legendLabel: 'Accent' },
+        { key: 'wireframe',     label: 'Wireframe Guide',  swatch: 'swatch-neutral', legendLabel: 'Wireframe' }
+      ];
+
+      var THEME_PALETTES = {
+        dark: {
+          canvasBg: 0x0b0f19,
+          blue: 0x1d6bff,
+          green: 0x10d97a,
+          red: 0xf43f5e,
+          amber: 0xfbbf24,
+          indigo: 0x6366f1,
+          neutral: 0x64748b,
+          wireOuter: 0xcbd5e1,
+          wireInner: 0x64748b,
+          axisPos: 0x94a3b8,
+          axisNeg: 0x334155,
+          axisX: 0xf87171,
+          axisY: 0x4ade80,
+          axisZ: 0x60a5fa,
+          hemiSky: 0xe2e8f0,
+          hemiGround: 0x1e293b,
+          hemiIntensity: 0.78,
+          dirIntensity: 0.62,
+          fillIntensity: 0.28,
+          spriteBg: 'rgba(15, 23, 42, 0.88)',
+          spriteBorder: 'rgba(148, 163, 184, 0.48)',
+          spriteText: '#f8fafc'
+        },
+        light: {
+          canvasBg: 0xf4f7fb,
+          blue: 0x0044dd,
+          green: 0x059669,
+          red: 0xdc2626,
+          amber: 0xd97706,
+          indigo: 0x4338ca,
+          neutral: 0x94a3b8,
+          wireOuter: 0x1e293b,
+          wireInner: 0x64748b,
+          axisPos: 0x475569,
+          axisNeg: 0xcbd5e1,
+          axisX: 0xdc2626,
+          axisY: 0x15803d,
+          axisZ: 0x1d4ed8,
+          hemiSky: 0xffffff,
+          hemiGround: 0xcbd5e1,
+          hemiIntensity: 0.92,
+          dirIntensity: 0.52,
+          fillIntensity: 0.25,
+          spriteBg: 'rgba(255, 255, 255, 0.92)',
+          spriteBorder: 'rgba(100, 116, 139, 0.45)',
+          spriteText: '#0f172a'
+        }
+      };
+
+      function createDefaultOverrides() {
+        var map = {};
+        for (var i = 0; i < OVERLAY_DEFS.length; i++) {
+          map[OVERLAY_DEFS[i].key] = 'auto';
+        }
+        return map;
+      }
+
+      var SharedState = {
+        theme: 'dark',
+        stepIndex: 0,
+        regime: 'baseline',
+        userPinnedRegime: false,
+
+        /* TEMPLATE_SLOT: Topic-specific interactive parameters */
+        params: {
+          t: 1.0,
+          mode: 'full'
+        },
+
+        // Display controls (desktop bottom dock)
+        surfaceOpacity: 0.60,
+
+        // Tri-state overlay overrides ('auto' | 'on' | 'off'), auto-populated from OVERLAY_DEFS
+        overrides: createDefaultOverrides(),
+
+        // Runtime animation status
+        activeAutoPlay: null,
+
+        // Mobile sheet UI state
+        activeMobileTab: 'narrative',
+        sheetCollapsed: false,
+
+        // Status warning message (null when healthy)
+        warningMessage: null,
+
+        getPalette: function () {
+          return THEME_PALETTES[this.theme] || THEME_PALETTES.dark;
+        },
+
+        getEffectiveOverlays: function () {
+          var step = NarrativeStoryboard.steps[this.stepIndex];
+          var result = {};
+          for (var i = 0; i < OVERLAY_DEFS.length; i++) {
+            var k = OVERLAY_DEFS[i].key;
+            var ov = this.overrides[k];
+            if (ov === 'on') result[k] = true;
+            else if (ov === 'off') result[k] = false;
+            else result[k] = Boolean(step.overlays && step.overlays[k]);
+          }
+          return result;
+        },
+
+        countActiveOverrides: function () {
+          var n = 0;
+          for (var i = 0; i < OVERLAY_DEFS.length; i++) {
+            if (this.overrides[OVERLAY_DEFS[i].key] !== 'auto') n++;
+          }
+          return n;
+        },
+
+        resetOverrides: function () {
+          for (var i = 0; i < OVERLAY_DEFS.length; i++) {
+            this.overrides[OVERLAY_DEFS[i].key] = 'auto';
+          }
+        }
+      };
+
+      /* =====================================================================
+         SECTION 2: MathEngine
+         ===================================================================== */
+      var MathEngine = (function () {
+        var EPS = 1e-6;
+        var hasNumericalFault = false;
+
+        /* TEMPLATE_SLOT: Define topic regimes/examples and evaluators here */
+        var REGIMES = {
+          baseline: {
+            key: 'baseline',
+            name: 'Baseline Example',
+            shortName: 'Baseline',
+            formulaHTML: '<span class="mvar">f</span>(<span class="mvar">x</span>, <span class="mvar">y</span>) = <span class="mvar">x</span><sup>2</sup> + <span class="mvar">y</span><sup>2</sup>',
+            badgeHTML: 'Case 1'
+          },
+          contrast: {
+            key: 'contrast',
+            name: 'Contrasting Example',
+            shortName: 'Contrast',
+            formulaHTML: '<span class="mvar">f</span>(<span class="mvar">x</span>, <span class="mvar">y</span>) = <span class="mvar">x</span><sup>2</sup> − <span class="mvar">y</span><sup>2</sup>',
+            badgeHTML: 'Case 2'
+          }
+        };
+
+        var REGIME_ORDER = ['baseline', 'contrast'];
+
+        function clamp(v, lo, hi) {
+          return v < lo ? lo : (v > hi ? hi : v);
+        }
+
+        function smoothstep(edge0, edge1, x) {
+          var t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+          return t * t * (3.0 - 2.0 * t);
+        }
+
+        function easeInOutCubic(t) {
+          var u = clamp(t, 0.0, 1.0);
+          return u < 0.5 ? 4.0 * u * u * u : 1.0 - Math.pow(-2.0 * u + 2.0, 3.0) * 0.5;
+        }
+
+        function easeOutCubic(t) {
+          var u = clamp(t, 0.0, 1.0);
+          return 1.0 - Math.pow(1.0 - u, 3.0);
+        }
+
+        function isFiniteVec(v) {
+          return v && Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z);
+        }
+
+        /**
+         * Boundary-safe 2nd-order finite difference for scalar fn(u) on [uMin, uMax]:
+         * central in interior, 2nd-order one-sided at either boundary.
+         */
+        function finiteDiff1D(fn, u, uMin, uMax, h) {
+          var step = h || 1e-4;
+          var inv2h = 0.5 / step;
+          var val;
+          if (u - step < uMin) {
+            val = (-3 * fn(u) + 4 * fn(u + step) - fn(u + 2 * step)) * inv2h;
+          } else if (u + step > uMax) {
+            val = (3 * fn(u) - 4 * fn(u - step) + fn(u - 2 * step)) * inv2h;
+          } else {
+            val = (fn(u + step) - fn(u - step)) * inv2h;
+          }
+          if (!Number.isFinite(val)) {
+            hasNumericalFault = true;
+            return 0.0;
+          }
+          return val;
+        }
+
+        /**
+         * Classic 4th-order Runge-Kutta (RK4) step for 3D ODE dp/dt = velFn(p.x, p.y, p.z).
+         */
+        function rk4Step3D(velFn, p, h) {
+          var k1 = velFn(p.x, p.y, p.z);
+          var k2 = velFn(p.x + 0.5 * h * k1.x, p.y + 0.5 * h * k1.y, p.z + 0.5 * h * k1.z);
+          var k3 = velFn(p.x + 0.5 * h * k2.x, p.y + 0.5 * h * k2.y, p.z + 0.5 * h * k2.z);
+          var k4 = velFn(p.x + h * k3.x, p.y + h * k3.y, p.z + h * k3.z);
+          var next = {
+            x: p.x + (h / 6.0) * (k1.x + 2.0 * k2.x + 2.0 * k3.x + k4.x),
+            y: p.y + (h / 6.0) * (k1.y + 2.0 * k2.y + 2.0 * k3.y + k4.y),
+            z: p.z + (h / 6.0) * (k1.z + 2.0 * k2.z + 2.0 * k3.z + k4.z)
+          };
+          if (!isFiniteVec(next)) {
+            hasNumericalFault = true;
+            return null;
+          }
+          return next;
+        }
+
+        function runSelfCheck() {
+          hasNumericalFault = false;
+          /* TEMPLATE_SLOT: Add lightweight analytical vs. numerical self-checks here */
+          return !hasNumericalFault;
+        }
+
+        return {
+          EPS: EPS,
+          REGIMES: REGIMES,
+          REGIME_ORDER: REGIME_ORDER,
+          clamp: clamp,
+          smoothstep: smoothstep,
+          easeInOutCubic: easeInOutCubic,
+          easeOutCubic: easeOutCubic,
+          isFiniteVec: isFiniteVec,
+          finiteDiff1D: finiteDiff1D,
+          rk4Step3D: rk4Step3D,
+          runSelfCheck: runSelfCheck,
+          flagFault: function () { hasNumericalFault = true; },
+          consumeFault: function () {
+            var f = hasNumericalFault;
+            hasNumericalFault = false;
+            return f;
+          }
+        };
+      })();
+
+      /* =====================================================================
+         SECTION 3: NarrativeStoryboard (Variable-Length Deterministic Array)
+         ===================================================================== */
+      var NarrativeStoryboard = (function () {
+        // Right-handed +z-up framing: camera at (+x, -y, +z) places -x left, +x right, +z straight up.
+        var CAM_DEFAULT = { pos: [3.2, -5.2, 2.8], target: [0, 0, 0] };
+        var CAM_CLOSE   = { pos: [2.2, -3.6, 2.0], target: [0, 0, 0] };
+
+        /* TEMPLATE_SLOT: Replace with this topic's N narrative steps (typically 6-10 steps).
+           Step counter, Back/Next button disabled states, and keyboard guards adapt automatically
+           to whatever length this array has. Optional step properties:
+             - defaultRegime: string (applied unless user pinned a regime, or on Restart)
+             - forceRegimeOnEnter: boolean (optional; switch regime even if pinned)
+             - hideAxes: boolean (optional; hide global coordinate axes on this step)
+             - getTitle(state): optional dynamic HTML title
+             - getFormulaHTML(state): optional formula bridge box inside Narrative card
+             - getViewportFormulaHTML(state): optional floating banner at top of viewport
+             - getCheck(state): optional dynamic visual check text
+             - autoPlay: null | { type: 'sweep', from, to, duration } */
+        var steps = [
+          {
+            id: 'step-1-baseline',
+            title: 'Clean Visual Baseline',
+            defaultRegime: 'baseline',
+            hideAxes: false,
+            params: { t: 1.0, mode: 'full' },
+            camera: CAM_DEFAULT,
+            overlays: {
+              primaryObject: true,
+              accentOverlay: false,
+              wireframe: true
+            },
+            autoPlay: null,
+            getProse: function (state) {
+              return 'Replace this placeholder with 2 to 4 concise spoken-lecture sentences introducing the uncluttered baseline geometry for the active regime (' + state.regime + ').';
+            },
+            check: 'Orbit around the scene to verify the right-handed +z-up axes and baseline geometry.'
+          },
+          {
+            id: 'step-2-mechanism',
+            title: 'Introduce One New Visual Overlay',
+            defaultRegime: 'baseline',
+            hideAxes: false,
+            params: { t: 1.30, mode: 'full' },
+            camera: CAM_CLOSE,
+            overlays: {
+              primaryObject: true,
+              accentOverlay: true,
+              wireframe: true
+            },
+            autoPlay: { type: 'sweep', from: 0.70, to: 1.30, duration: 2.0 },
+            getProse: function () {
+              return 'Introduce at most 1 to 2 new color-coded overlays per step, referring directly to elements visible on screen and explaining why they behave as shown.';
+            },
+            getFormulaHTML: function () {
+              return '<div class="formula-bridge-row"><span class="math">Optional narrative formula bridge</span></div>';
+            },
+            check: 'Drag the Scale Parameter slider or pin overlays in Visual Overlay Overrides.'
+          },
+          {
+            id: 'step-3-synthesis',
+            title: 'Contrast & Synthesis',
+            defaultRegime: 'contrast',
+            hideAxes: false,
+            params: { t: 1.0, mode: 'slice' },
+            camera: CAM_DEFAULT,
+            overlays: {
+              primaryObject: true,
+              accentOverlay: true,
+              wireframe: true
+            },
+            autoPlay: null,
+            getViewportFormulaHTML: function () {
+              return 'Optional floating theorem banner';
+            },
+            getProse: function () {
+              return 'Synthesize the geometric takeaway and invite students to compare contrasting regimes using the Regimes & Examples card.';
+            },
+            check: 'Open Regimes & Examples in Controls to compare how the geometry changes across cases.'
+          }
+        ];
+
+        return {
+          steps: steps,
+          getCount: function () { return steps.length; }
+        };
+      })();
+
+      /* =====================================================================
+         SECTION 4: Renderer (Three.js r147, True Right-Handed +z-Up, On-Demand)
+         ===================================================================== */
+      var Renderer = (function () {
+        var container = null;
+        var renderer = null;
+        var scene = null;
+        var camera = null;
+        var controls = null;
+        var resizeObserver = null;
+
+        var isReady = false;
+        var contextLost = false;
+        var isSoftwareGL = false;
+
+        // Coalesced on-demand rendering state (zero idle rAF loops)
+        var rafId = null;
+        var resizeRafId = null;
+        var dirty = false;
+        var sceneDirty = true;
+        var lastFrameTime = 0;
+        var isUserDragging = false;
+        var dampingSettleFrames = 0;
+        var suppressControlChange = false;
+        var cameraTransition = null;
+
+        // Reusable scratch objects
+        var tmpV1, tmpUp, prevCamPos, prevTarget;
+
+        // Scene groups & lights
+        var hemiLight, dirLight, fillLight;
+        var axesGroup, topicGroup;
+
+        // TEMPLATE_SLOT: Replace placeholder meshes with topic geometry & instanced batches
+        var demoMesh = null;
+        var demoWire = null;
+        var demoRing = null;
+
+        var onAnimSync = null;
+        var onAnimComplete = null;
+        var onStatusWarning = null;
+
+        function detectSoftwareWebGL(gl) {
+          try {
+            var rendererStr = String(gl.getParameter(gl.RENDERER) || '');
+            var dbg = gl.getExtension('WEBGL_debug_renderer_info');
+            if (dbg) {
+              var unmasked = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL);
+              if (unmasked) rendererStr += ' ' + String(unmasked);
+            }
+            return /swiftshader|llvmpipe|software|microsoft basic render|mesa offscreen|softpipe/i.test(rendererStr);
+          } catch (e) {
+            return false;
+          }
+        }
+
+        function computePixelRatio() {
+          if (isSoftwareGL) return 1;
+          return Math.min(window.devicePixelRatio || 1, 2);
+        }
+
+        function createSpriteTexture(text) {
+          var pal = SharedState.getPalette();
+          var canvas = document.createElement('canvas');
+          var ctx = canvas.getContext('2d');
+          var scale = 3;
+          var fontSize = 22;
+          var fontSpec = "italic 700 " + fontSize + "px 'STIX Two Text', Georgia, serif";
+          ctx.font = fontSpec;
+          var metrics = ctx.measureText(text);
+          var padX = 10, padY = 6;
+          var w = Math.ceil(metrics.width + padX * 2);
+          var h = Math.ceil(fontSize + padY * 2);
+
+          canvas.width = w * scale;
+          canvas.height = h * scale;
+          ctx.scale(scale, scale);
+
+          var r = Math.min(8, h * 0.4);
+          ctx.beginPath();
+          ctx.moveTo(r, 1);
+          ctx.lineTo(w - r, 1);
+          ctx.quadraticCurveTo(w - 1, 1, w - 1, r);
+          ctx.lineTo(w - 1, h - r);
+          ctx.quadraticCurveTo(w - 1, h - 1, w - r, h - 1);
+          ctx.lineTo(r, h - 1);
+          ctx.quadraticCurveTo(1, h - 1, 1, r);
+          ctx.lineTo(1, r);
+          ctx.quadraticCurveTo(1, 1, r, 1);
+          ctx.closePath();
+
+          ctx.fillStyle = pal.spriteBg;
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = pal.spriteBorder;
+          ctx.stroke();
+
+          ctx.font = fontSpec;
+          ctx.fillStyle = pal.spriteText;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, w * 0.5, h * 0.52);
+
+          var tex = new THREE.CanvasTexture(canvas);
+          tex.minFilter = THREE.LinearFilter;
+          tex.magFilter = THREE.LinearFilter;
+          tex.needsUpdate = true;
+          return { tex: tex, aspect: w / h };
+        }
+
+        function disposeObjectTree(group) {
+          while (group.children.length > 0) {
+            var ch = group.children[0];
+            group.remove(ch);
+            if (ch.isSprite && ch.material) {
+              if (ch.material.map) ch.material.map.dispose();
+              ch.material.dispose();
+            } else {
+              if (ch.geometry) ch.geometry.dispose();
+              if (ch.material) ch.material.dispose();
+            }
+          }
+        }
+
+        function buildAxes() {
+          var pal = SharedState.getPalette();
+          disposeObjectTree(axesGroup);
+
+          var axisLen = 1.75;
+          var negLen = 1.45;
+          var axisDefs = [
+            { dir: [1, 0, 0], label: '+x', color: pal.axisX },
+            { dir: [0, 1, 0], label: '+y', color: pal.axisY },
+            { dir: [0, 0, 1], label: '+z', color: pal.axisZ }
+          ];
+
+          for (var i = 0; i < axisDefs.length; i++) {
+            var ad = axisDefs[i];
+            var dx = ad.dir[0], dy = ad.dir[1], dz = ad.dir[2];
+
+            var negGeo = new THREE.BufferGeometry();
+            negGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+              -dx * negLen, -dy * negLen, -dz * negLen, 0, 0, 0
+            ], 3));
+            axesGroup.add(new THREE.Line(negGeo, new THREE.LineBasicMaterial({
+              color: pal.axisNeg, transparent: true, opacity: 0.48, depthWrite: false
+            })));
+
+            var posGeo = new THREE.BufferGeometry();
+            posGeo.setAttribute('position', new THREE.Float32BufferAttribute([
+              0, 0, 0, dx * axisLen, dy * axisLen, dz * axisLen
+            ], 3));
+            axesGroup.add(new THREE.Line(posGeo, new THREE.LineBasicMaterial({
+              color: ad.color, transparent: true, opacity: 0.80, depthWrite: false
+            })));
+
+            var cone = new THREE.Mesh(
+              new THREE.ConeGeometry(0.042, 0.13, 14),
+              new THREE.MeshBasicMaterial({ color: ad.color })
+            );
+            tmpV1.set(dx, dy, dz);
+            cone.quaternion.setFromUnitVectors(tmpUp, tmpV1);
+            cone.position.set(dx * (axisLen + 0.055), dy * (axisLen + 0.055), dz * (axisLen + 0.055));
+            axesGroup.add(cone);
+
+            var st = createSpriteTexture(ad.label);
+            var sp = new THREE.Sprite(new THREE.SpriteMaterial({
+              map: st.tex, transparent: true, depthTest: true, depthWrite: false
+            }));
+            var spH = 0.24;
+            sp.scale.set(spH * st.aspect, spH, 1);
+            sp.position.set(dx * (axisLen + 0.26), dy * (axisLen + 0.26), dz * (axisLen + 0.26));
+            sp.renderOrder = 2000;
+            axesGroup.add(sp);
+          }
+        }
+
+        /* TEMPLATE_SLOT: Build topic-specific 3D meshes and instanced batches here */
+        function buildTopicObjects() {
+          var pal = SharedState.getPalette();
+          disposeObjectTree(topicGroup);
+
+          var boxGeo = new THREE.BoxGeometry(1.4, 1.4, 1.4);
+          demoMesh = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({
+            color: pal.blue,
+            transparent: true,
+            opacity: SharedState.surfaceOpacity,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          }));
+          topicGroup.add(demoMesh);
+
+          demoWire = new THREE.LineSegments(
+            new THREE.EdgesGeometry(boxGeo),
+            new THREE.LineBasicMaterial({ color: pal.wireOuter, transparent: true, opacity: 0.78 })
+          );
+          topicGroup.add(demoWire);
+
+          demoRing = new THREE.Mesh(
+            new THREE.TorusGeometry(1.05, 0.032, 16, 64),
+            new THREE.MeshLambertMaterial({ color: pal.amber })
+          );
+          topicGroup.add(demoRing);
+        }
+
+        /* TEMPLATE_SLOT: Update topic visuals whenever SharedState changes */
+        function updateScene() {
+          if (!isReady || contextLost) return;
+          sceneDirty = false;
+
+          var pal = SharedState.getPalette();
+          var step = NarrativeStoryboard.steps[SharedState.stepIndex];
+          var ov = SharedState.getEffectiveOverlays();
+
+          axesGroup.visible = !step.hideAxes;
+
+          var s = SharedState.params.t;
+          var isContrast = SharedState.regime === 'contrast';
+
+          if (demoMesh) {
+            demoMesh.visible = Boolean(ov.primaryObject);
+            demoMesh.scale.set(s, s, SharedState.params.mode === 'slice' ? s * 0.35 : s);
+            demoMesh.material.color.setHex(isContrast ? pal.indigo : pal.blue);
+            demoMesh.material.opacity = SharedState.surfaceOpacity;
+          }
+          if (demoWire) {
+            demoWire.visible = Boolean(ov.wireframe);
+            demoWire.scale.copy(demoMesh.scale);
+            demoWire.material.color.setHex(pal.wireOuter);
+          }
+          if (demoRing) {
+            demoRing.visible = Boolean(ov.accentOverlay);
+            demoRing.scale.setScalar(s);
+            demoRing.material.color.setHex(pal.amber);
+          }
+
+          if (MathEngine.consumeFault() && onStatusWarning) {
+            onStatusWarning('Non-finite value guarded during evaluation.');
+          }
+        }
+
+        function applyTheme() {
+          if (!isReady || contextLost) return;
+          var pal = SharedState.getPalette();
+          scene.background.setHex(pal.canvasBg);
+          hemiLight.color.setHex(pal.hemiSky);
+          hemiLight.groundColor.setHex(pal.hemiGround);
+          hemiLight.intensity = pal.hemiIntensity;
+          dirLight.intensity = pal.dirIntensity;
+          fillLight.intensity = pal.fillIntensity;
+
+          buildAxes();
+          markSceneDirty();
+        }
+
+        function resizeNow() {
+          if (!isReady || !container || !renderer || !camera) return;
+          var rect = container.getBoundingClientRect();
+          var w = Math.max(1, Math.floor(rect.width));
+          var h = Math.max(1, Math.floor(rect.height));
+          renderer.setPixelRatio(computePixelRatio());
+          renderer.setSize(w, h, false);
+
+          var aspect = w / h;
+          camera.aspect = aspect;
+          // Preserve horizontal framing on narrow portrait viewports (e.g., collapsed mobile sheet)
+          var baseFov = 40;
+          if (aspect < 0.96) {
+            var baseRad = THREE.MathUtils.degToRad(baseFov);
+            var targetHFov = 2 * Math.atan(Math.tan(baseRad * 0.5) * 0.96);
+            var adaptVFov = 2 * Math.atan(Math.tan(targetHFov * 0.5) / Math.max(aspect, 0.36));
+            camera.fov = Math.min(68, THREE.MathUtils.radToDeg(adaptVFov));
+          } else {
+            camera.fov = baseFov;
+          }
+          camera.updateProjectionMatrix();
+          scheduleRender();
+        }
+
+        function scheduleResize() {
+          if (resizeRafId !== null) return;
+          resizeRafId = requestAnimationFrame(function () {
+            resizeRafId = null;
+            resizeNow();
+          });
+        }
+
+        function scheduleRender() {
+          if (!isReady || contextLost) return;
+          dirty = true;
+          if (rafId === null) {
+            rafId = requestAnimationFrame(tick);
+          }
+        }
+
+        function markSceneDirty() {
+          sceneDirty = true;
+          scheduleRender();
+        }
+
+        function setCameraSmooth(posArr, targetArr, duration) {
+          if (!isReady || !camera || !controls) return;
+          if (!Number.isFinite(posArr[0]) || !Number.isFinite(targetArr[0])) return;
+          if (duration <= 0) {
+            cameraTransition = null;
+            camera.position.set(posArr[0], posArr[1], posArr[2]);
+            controls.target.set(targetArr[0], targetArr[1], targetArr[2]);
+            suppressControlChange = true;
+            controls.update();
+            suppressControlChange = false;
+            scheduleRender();
+            return;
+          }
+          cameraTransition = {
+            startPos: camera.position.clone(),
+            endPos: new THREE.Vector3(posArr[0], posArr[1], posArr[2]),
+            startTarget: controls.target.clone(),
+            endTarget: new THREE.Vector3(targetArr[0], targetArr[1], targetArr[2]),
+            elapsed: 0,
+            duration: duration || 0.60
+          };
+          scheduleRender();
+        }
+
+        function setCameraPreset(preset) {
+          if (!isReady || !camera || !controls) return;
+          var dist = 6.2;
+          var dir;
+          if (preset === 'px') dir = [1, 0, 0];
+          else if (preset === 'py') dir = [0, 1, 0];
+          else if (preset === 'pz') dir = [0, -0.018, 1]; // Avoids gimbal lock with +z up
+          else dir = [3.2, -5.2, 2.8];
+
+          var dLen = Math.sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+          setCameraSmooth(
+            [(dir[0] / dLen) * dist, (dir[1] / dLen) * dist, (dir[2] / dLen) * dist],
+            [0, 0, 0],
+            0.52
+          );
+        }
+
+        function startSweepAutoPlay(fromVal, toVal, duration) {
+          SharedState.params.t = fromVal;
+          SharedState.activeAutoPlay = {
+            type: 'sweep',
+            from: fromVal,
+            to: toVal,
+            elapsed: 0,
+            duration: duration || 2.0
+          };
+          markSceneDirty();
+        }
+
+        function stopAutoPlay() {
+          if (SharedState.activeAutoPlay) {
+            SharedState.activeAutoPlay = null;
+            if (onAnimComplete) onAnimComplete();
+          }
+        }
+
+        function tick(now) {
+          rafId = null;
+          if (!isReady || contextLost) return;
+
+          var dt = lastFrameTime === 0 ? (1 / 60) : Math.min(Math.max((now - lastFrameTime) / 1000, 0.001), 0.05);
+          lastFrameTime = now;
+          var needsMore = false;
+
+          // 1. Active auto-play animation
+          var ap = SharedState.activeAutoPlay;
+          if (ap) {
+            ap.elapsed += dt;
+            var u = MathEngine.clamp(ap.elapsed / ap.duration, 0, 1);
+            var e = MathEngine.easeInOutCubic(u);
+            if (ap.type === 'sweep') {
+              SharedState.params.t = ap.from + (ap.to - ap.from) * e;
+              sceneDirty = true;
+              if (onAnimSync) onAnimSync('sweep');
+            }
+            if (u < 1) {
+              needsMore = true;
+            } else {
+              SharedState.activeAutoPlay = null;
+              if (onAnimComplete) onAnimComplete();
+            }
+          }
+
+          // 2. Smooth camera transition
+          if (cameraTransition) {
+            cameraTransition.elapsed += dt;
+            var cu = MathEngine.clamp(cameraTransition.elapsed / cameraTransition.duration, 0, 1);
+            var ce = MathEngine.easeOutCubic(cu);
+            camera.position.lerpVectors(cameraTransition.startPos, cameraTransition.endPos, ce);
+            controls.target.lerpVectors(cameraTransition.startTarget, cameraTransition.endTarget, ce);
+            suppressControlChange = true;
+            controls.update();
+            suppressControlChange = false;
+            if (cu < 1) needsMore = true;
+            else cameraTransition = null;
+          } else {
+            // 3. OrbitControls damping settle (stops cleanly once stationary)
+            prevCamPos.copy(camera.position);
+            prevTarget.copy(controls.target);
+            suppressControlChange = true;
+            controls.update();
+            suppressControlChange = false;
+            var movedSq = prevCamPos.distanceToSquared(camera.position) + prevTarget.distanceToSquared(controls.target);
+            if (isUserDragging || movedSq > 1e-10) {
+              needsMore = true;
+            } else if (dampingSettleFrames > 0) {
+              dampingSettleFrames--;
+              needsMore = true;
+            }
+          }
+
+          // 4. Rebuild scene state only when marked dirty
+          if (sceneDirty) updateScene();
+
+          // 5. Render single frame
+          renderer.render(scene, camera);
+          dirty = false;
+
+          // 6. Truly idle when nothing is moving or dirty
+          if (needsMore || dirty) {
+            rafId = requestAnimationFrame(tick);
+          } else {
+            lastFrameTime = 0;
+          }
+        }
+
+        function init(wrapEl, callbacks) {
+          container = wrapEl;
+          onAnimSync = callbacks && callbacks.onAnimSync;
+          onAnimComplete = callbacks && callbacks.onAnimComplete;
+          onStatusWarning = callbacks && callbacks.onStatusWarning;
+
+          if (typeof window.THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') {
+            if (onStatusWarning) {
+              onStatusWarning('3D graphics library failed to load. Check network access to Three.js r147 CDN.');
+            }
+            return false;
+          }
+
+          try {
+            renderer = new THREE.WebGLRenderer({
+              antialias: true,
+              alpha: false,
+              powerPreference: 'high-performance'
+            });
+          } catch (err) {
+            if (onStatusWarning) {
+              onStatusWarning('WebGL is unavailable in this browser or hardware context.');
+            }
+            return false;
+          }
+
+          var gl = renderer.getContext();
+          if (!gl) {
+            if (onStatusWarning) {
+              onStatusWarning('WebGL context could not be initialized.');
+            }
+            return false;
+          }
+
+          isSoftwareGL = detectSoftwareWebGL(gl);
+          renderer.setPixelRatio(computePixelRatio());
+          renderer.sortObjects = true;
+          renderer.outputEncoding = THREE.LinearEncoding;
+
+          container.innerHTML = '';
+          container.appendChild(renderer.domElement);
+
+          tmpV1 = new THREE.Vector3();
+          tmpUp = new THREE.Vector3(0, 1, 0);
+          prevCamPos = new THREE.Vector3();
+          prevTarget = new THREE.Vector3();
+
+          var pal = SharedState.getPalette();
+          scene = new THREE.Scene();
+          scene.background = new THREE.Color(pal.canvasBg);
+
+          var rect = container.getBoundingClientRect();
+          var initW = Math.max(1, Math.floor(rect.width));
+          var initH = Math.max(1, Math.floor(rect.height));
+          camera = new THREE.PerspectiveCamera(40, initW / initH, 0.02, 120);
+          // CRITICAL: Set camera.up to +z BEFORE constructing OrbitControls
+          camera.up.set(0, 0, 1);
+          camera.position.set(3.2, -5.2, 2.8);
+
+          controls = new THREE.OrbitControls(camera, renderer.domElement);
+          controls.enableDamping = true;
+          controls.dampingFactor = 0.08;
+          controls.rotateSpeed = 0.78;
+          controls.zoomSpeed = 0.95;
+          controls.panSpeed = 0.75;
+          controls.minDistance = 0.42;
+          controls.maxDistance = 18.0;
+          controls.touches = {
+            ONE: THREE.TOUCH.ROTATE,
+            TWO: THREE.TOUCH.DOLLY_PAN
+          };
+          controls.target.set(0, 0, 0);
+          controls.update();
+
+          controls.addEventListener('start', function () {
+            isUserDragging = true;
+            cameraTransition = null;
+            scheduleRender();
+          });
+
+          controls.addEventListener('change', function () {
+            if (!suppressControlChange) {
+              dampingSettleFrames = 3;
+              scheduleRender();
+            }
+          });
+
+          controls.addEventListener('end', function () {
+            isUserDragging = false;
+            dampingSettleFrames = 4;
+            scheduleRender();
+          });
+
+          hemiLight = new THREE.HemisphereLight(pal.hemiSky, pal.hemiGround, pal.hemiIntensity);
+          hemiLight.position.set(0, 0, 10);
+          scene.add(hemiLight);
+
+          dirLight = new THREE.DirectionalLight(0xffffff, pal.dirIntensity);
+          dirLight.position.set(5, -6, 8);
+          scene.add(dirLight);
+
+          fillLight = new THREE.DirectionalLight(0xdbeafe, pal.fillIntensity);
+          fillLight.position.set(-6, 5, -3);
+          scene.add(fillLight);
+
+          axesGroup = new THREE.Group();
+          topicGroup = new THREE.Group();
+          scene.add(axesGroup);
+          scene.add(topicGroup);
+
+          renderer.domElement.addEventListener('webglcontextlost', function (e) {
+            e.preventDefault();
+            contextLost = true;
+            if (rafId !== null) {
+              cancelAnimationFrame(rafId);
+              rafId = null;
+            }
+            lastFrameTime = 0;
+            if (onStatusWarning) {
+              onStatusWarning('WebGL context paused by browser. Waiting to restore…');
+            }
+          }, false);
+
+          renderer.domElement.addEventListener('webglcontextrestored', function () {
+            contextLost = false;
+            if (onStatusWarning) onStatusWarning(null);
+            applyTheme();
+            resizeNow();
+          }, false);
+
+          if (typeof ResizeObserver !== 'undefined') {
+            resizeObserver = new ResizeObserver(function () {
+              scheduleResize();
+            });
+            resizeObserver.observe(container);
+          }
+          window.addEventListener('resize', scheduleResize);
+          window.addEventListener('orientationchange', scheduleResize);
+
+          buildAxes();
+          buildTopicObjects();
+
+          isReady = true;
+          resizeNow();
+          return true;
+        }
+
+        return {
+          init: init,
+          applyTheme: applyTheme,
+          markSceneDirty: markSceneDirty,
+          scheduleRender: scheduleRender,
+          scheduleResize: scheduleResize,
+          setCameraSmooth: setCameraSmooth,
+          setCameraPreset: setCameraPreset,
+          startSweepAutoPlay: startSweepAutoPlay,
+          stopAutoPlay: stopAutoPlay,
+          isIdle: function () { return rafId === null; },
+          isSoftwareRenderer: function () { return isSoftwareGL; }
+        };
+      })();
+
+      /* =====================================================================
+         SECTION 5: UIController
+         ===================================================================== */
+      var UIController = (function () {
+        var dom = {};
+
+        var PLAY_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>';
+        var PAUSE_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>';
+
+        function cacheDOM() {
+          dom.html = document.documentElement;
+          dom.leftPanel = document.getElementById('leftPanel');
+          dom.viewportWrap = document.getElementById('viewportCanvasWrap');
+
+          // Topbar
+          dom.themeToggleBtn = document.getElementById('themeToggleBtn');
+          dom.themeToggleLabel = document.getElementById('themeToggleLabel');
+          dom.resetViewBtn = document.getElementById('resetViewBtn');
+          dom.restartNarrativeBtn = document.getElementById('restartNarrativeBtn');
+
+          // Mobile sheet bar
+          dom.mobileTabs = document.querySelectorAll('.mobile-tab-btn');
+          dom.sheetCollapseBtn = document.getElementById('sheetCollapseBtn');
+          dom.sheetCollapseLabel = document.getElementById('sheetCollapseLabel');
+
+          // Card 1: Narrative
+          dom.stepCounterBadge = document.getElementById('stepCounterBadge');
+          dom.stepBackBtn = document.getElementById('stepBackBtn');
+          dom.stepNextBtn = document.getElementById('stepNextBtn');
+          dom.narrativeTitle = document.getElementById('narrativeTitle');
+          dom.narrativeProse = document.getElementById('narrativeProse');
+          dom.narrativeFormulaBox = document.getElementById('narrativeFormulaBox');
+          dom.narrativeCheck = document.getElementById('narrativeCheck');
+
+          // Card 2: Topic Interactive Explorer (TEMPLATE_SLOT)
+          dom.primaryParamSlider = document.getElementById('primaryParamSlider');
+          dom.primaryParamVal = document.getElementById('primaryParamVal');
+          dom.modePillGroup = document.getElementById('modePillGroup');
+          dom.modePillBtns = document.querySelectorAll('#modePillGroup .pill-btn');
+          dom.modePillVal = document.getElementById('modePillVal');
+          dom.playPrimaryBtn = document.getElementById('playPrimaryBtn');
+
+          // Card 3: Regimes
+          dom.regimeHeaderBadge = document.getElementById('regimeHeaderBadge');
+          dom.regimeGrid = document.getElementById('regimeGrid');
+
+          // Card 4: Visual Overlay Overrides
+          dom.overrideList = document.getElementById('overrideList');
+          dom.overrideCountBadge = document.getElementById('overrideCountBadge');
+          dom.resetOverridesBtn = document.getElementById('resetOverridesBtn');
+
+          // Viewport overlays & desktop bottom dock
+          dom.viewportFormulaBanner = document.getElementById('viewportFormulaBanner');
+          dom.viewportLegendWrap = document.getElementById('viewportLegendWrap');
+          dom.legendToggleBtn = document.getElementById('legendToggleBtn');
+          dom.legendRegimeName = document.getElementById('legendRegimeName');
+          dom.legendFormula = document.getElementById('legendFormula');
+          dom.legendFormulaSep = document.getElementById('legendFormulaSep');
+          dom.legendSecondaryFormula = document.getElementById('legendSecondaryFormula');
+          dom.legendItemsWrap = document.getElementById('legendItems');
+          dom.singularBadge = document.getElementById('singularBadge');
+          dom.singularBadgeText = document.getElementById('singularBadgeText');
+
+          dom.bottomDockWrap = document.getElementById('bottomDockWrap');
+          dom.dockToggleBtn = document.getElementById('dockToggleBtn');
+          dom.dockCamBtns = document.querySelectorAll('.dock-cam-btn');
+          dom.surfaceOpacitySlider = document.getElementById('surfaceOpacitySlider');
+          dom.surfaceOpacityVal = document.getElementById('surfaceOpacityVal');
+        }
+
+        function setSliderFill(slider) {
+          if (!slider) return;
+          var min = parseFloat(slider.min);
+          var max = parseFloat(slider.max);
+          var val = parseFloat(slider.value);
+          var pct = max > min ? ((val - min) / (max - min)) * 100 : 0;
+          slider.style.setProperty('--fill-pct', pct.toFixed(2) + '%');
+        }
+
+        function setWarning(msg) {
+          SharedState.warningMessage = msg || null;
+          if (msg) {
+            dom.singularBadgeText.textContent = msg;
+            dom.singularBadge.classList.add('is-visible');
+          } else {
+            dom.singularBadge.classList.remove('is-visible');
+            dom.singularBadgeText.textContent = '';
+          }
+        }
+
+        function buildRegimeButtons() {
+          var html = '';
+          var order = MathEngine.REGIME_ORDER;
+          for (var i = 0; i < order.length; i++) {
+            var reg = MathEngine.REGIMES[order[i]];
+            if (!reg) continue;
+            html +=
+              '<button type="button" class="regime-btn" data-regime="' + reg.key + '">' +
+                '<span class="regime-info">' +
+                  '<span class="regime-name">' + reg.name + '</span>' +
+                  '<span class="regime-formula math">' + reg.formulaHTML + '</span>' +
+                '</span>' +
+                (reg.badgeHTML ? '<span class="regime-badge math">' + reg.badgeHTML + '</span>' : '') +
+              '</button>';
+          }
+          dom.regimeGrid.innerHTML = html;
+          dom.regimeBtns = dom.regimeGrid.querySelectorAll('.regime-btn');
+
+          dom.regimeGrid.addEventListener('click', function (e) {
+            var btn = e.target.closest('.regime-btn');
+            if (!btn) return;
+            SharedState.regime = btn.getAttribute('data-regime');
+            SharedState.userPinnedRegime = true;
+
+            var step = NarrativeStoryboard.steps[SharedState.stepIndex];
+            if (step.autoPlay && step.autoPlay.type === 'sweep') {
+              Renderer.stopAutoPlay();
+              Renderer.startSweepAutoPlay(step.autoPlay.from, step.autoPlay.to, step.autoPlay.duration);
+            }
+            syncAllUI();
+            Renderer.markSceneDirty();
+          });
+        }
+
+        function buildOverrideAndLegendRows() {
+          var ovHtml = '';
+          var lgHtml = '';
+          for (var i = 0; i < OVERLAY_DEFS.length; i++) {
+            var d = OVERLAY_DEFS[i];
+            ovHtml +=
+              '<div class="override-row" data-overlay-row="' + d.key + '">' +
+                '<div class="override-label-wrap">' +
+                  '<span class="swatch ' + d.swatch + '"></span>' +
+                  '<span class="override-label">' + d.label +
+                    '<span class="override-auto-state mono" data-auto-hint="' + d.key + '"></span>' +
+                  '</span>' +
+                '</div>' +
+                '<div class="tristate-group" role="group" aria-label="' + d.label + ' override">' +
+                  '<button type="button" class="tristate-btn is-selected" data-overlay="' + d.key + '" data-mode="auto" aria-label="' + d.label + ' Auto">Auto</button>' +
+                  '<button type="button" class="tristate-btn" data-overlay="' + d.key + '" data-mode="on" aria-label="' + d.label + ' Force On">On</button>' +
+                  '<button type="button" class="tristate-btn" data-overlay="' + d.key + '" data-mode="off" aria-label="' + d.label + ' Force Off">Off</button>' +
+                '</div>' +
+              '</div>';
+
+            lgHtml +=
+              '<span class="legend-item" data-legend="' + d.key + '">' +
+                '<span class="legend-swatch ' + d.swatch + '"></span>' + (d.legendLabel || d.label) +
+              '</span>';
+          }
+
+          dom.overrideList.innerHTML = ovHtml;
+          dom.legendItemsWrap.innerHTML = lgHtml;
+          dom.legendItems = dom.legendItemsWrap.querySelectorAll('.legend-item');
+
+          dom.overrideList.addEventListener('click', function (e) {
+            var btn = e.target.closest('.tristate-btn');
+            if (!btn) return;
+            var key = btn.getAttribute('data-overlay');
+            var mode = btn.getAttribute('data-mode');
+            SharedState.overrides[key] = mode;
+            syncOverridesUI();
+            syncLegendUI();
+            Renderer.markSceneDirty();
+          });
+        }
+
+        function syncNarrativeUI() {
+          var idx = SharedState.stepIndex;
+          var total = NarrativeStoryboard.getCount();
+          var step = NarrativeStoryboard.steps[idx];
+
+          dom.stepCounterBadge.textContent = 'Step ' + (idx + 1) + ' of ' + total;
+          dom.stepBackBtn.disabled = (idx === 0);
+          dom.stepNextBtn.disabled = (idx === total - 1);
+
+          dom.narrativeTitle.innerHTML = typeof step.getTitle === 'function'
+            ? step.getTitle(SharedState)
+            : step.title;
+          dom.narrativeProse.innerHTML = typeof step.getProse === 'function'
+            ? step.getProse(SharedState)
+            : (step.prose || '');
+
+          if (typeof step.getFormulaHTML === 'function') {
+            var fHtml = step.getFormulaHTML(SharedState);
+            dom.narrativeFormulaBox.innerHTML = fHtml || '';
+            dom.narrativeFormulaBox.classList.toggle('is-visible', Boolean(fHtml));
+          } else {
+            dom.narrativeFormulaBox.innerHTML = '';
+            dom.narrativeFormulaBox.classList.remove('is-visible');
+          }
+
+          if (dom.viewportFormulaBanner) {
+            var bannerHTML = typeof step.getViewportFormulaHTML === 'function'
+              ? step.getViewportFormulaHTML(SharedState)
+              : '';
+            dom.viewportFormulaBanner.innerHTML = bannerHTML || '';
+            dom.viewportFormulaBanner.classList.toggle('is-visible', Boolean(bannerHTML));
+          }
+
+          dom.narrativeCheck.innerHTML = typeof step.getCheck === 'function'
+            ? step.getCheck(SharedState)
+            : (step.check || '');
+        }
+
+        /* TEMPLATE_SLOT: Sync Card 2 topic-specific controls */
+        function syncExplorerUI() {
+          if (dom.primaryParamSlider) {
+            dom.primaryParamSlider.value = SharedState.params.t.toFixed(2);
+            dom.primaryParamVal.textContent = 't = ' + SharedState.params.t.toFixed(2);
+            setSliderFill(dom.primaryParamSlider);
+          }
+
+          if (dom.modePillVal) {
+            dom.modePillVal.textContent = SharedState.params.mode === 'slice' ? 'Slice' : 'Full';
+          }
+          for (var i = 0; i < dom.modePillBtns.length; i++) {
+            var b = dom.modePillBtns[i];
+            var active = b.getAttribute('data-mode') === SharedState.params.mode;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', String(active));
+          }
+
+          syncPlayButtonsUI();
+        }
+
+        function syncPlayButtonsUI() {
+          if (!dom.playPrimaryBtn) return;
+          var playing = Boolean(SharedState.activeAutoPlay && SharedState.activeAutoPlay.type === 'sweep');
+          dom.playPrimaryBtn.classList.toggle('is-playing', playing);
+          dom.playPrimaryBtn.innerHTML = (playing ? PAUSE_ICON : PLAY_ICON) +
+            '<span>' + (playing ? 'Pause Sweep' : 'Play Sweep') + '</span>';
+        }
+
+        function syncRegimeUI() {
+          var reg = MathEngine.REGIMES[SharedState.regime] || MathEngine.REGIMES[MathEngine.REGIME_ORDER[0]];
+          if (reg) dom.regimeHeaderBadge.textContent = reg.shortName;
+          for (var i = 0; i < dom.regimeBtns.length; i++) {
+            var b = dom.regimeBtns[i];
+            var active = b.getAttribute('data-regime') === SharedState.regime;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', String(active));
+          }
+        }
+
+        function syncOverridesUI() {
+          var step = NarrativeStoryboard.steps[SharedState.stepIndex];
+          var buttons = dom.overrideList.querySelectorAll('.tristate-btn');
+          for (var i = 0; i < buttons.length; i++) {
+            var btn = buttons[i];
+            var key = btn.getAttribute('data-overlay');
+            var mode = btn.getAttribute('data-mode');
+            var sel = SharedState.overrides[key] === mode;
+            btn.classList.toggle('is-selected', sel);
+            btn.setAttribute('aria-pressed', String(sel));
+          }
+
+          for (var j = 0; j < OVERLAY_DEFS.length; j++) {
+            var k = OVERLAY_DEFS[j].key;
+            var hint = dom.overrideList.querySelector('[data-auto-hint="' + k + '"]');
+            if (hint) {
+              hint.textContent = SharedState.overrides[k] === 'auto'
+                ? (step.overlays && step.overlays[k] ? ' (on)' : ' (off)')
+                : '';
+            }
+          }
+
+          var count = SharedState.countActiveOverrides();
+          dom.overrideCountBadge.textContent = count === 0 ? 'All Auto' : (count + ' pinned');
+          dom.overrideCountBadge.classList.toggle('has-overrides', count > 0);
+        }
+
+        function syncDockUI() {
+          if (dom.surfaceOpacitySlider) {
+            dom.surfaceOpacitySlider.value = SharedState.surfaceOpacity.toFixed(2);
+            dom.surfaceOpacityVal.textContent = Math.round(SharedState.surfaceOpacity * 100) + '%';
+            setSliderFill(dom.surfaceOpacitySlider);
+          }
+        }
+
+        function syncLegendUI() {
+          var reg = MathEngine.REGIMES[SharedState.regime] || MathEngine.REGIMES[MathEngine.REGIME_ORDER[0]];
+          var ov = SharedState.getEffectiveOverlays();
+
+          if (reg) {
+            dom.legendRegimeName.textContent = reg.name;
+            dom.legendFormula.innerHTML = reg.formulaHTML || '';
+            var hasSecondary = Boolean(reg.badgeHTML);
+            dom.legendFormulaSep.style.display = hasSecondary ? '' : 'none';
+            dom.legendSecondaryFormula.innerHTML = reg.badgeHTML || '';
+          }
+
+          for (var i = 0; i < dom.legendItems.length; i++) {
+            var item = dom.legendItems[i];
+            var key = item.getAttribute('data-legend');
+            item.classList.toggle('is-dimmed', !ov[key]);
+          }
+        }
+
+        function syncAllUI() {
+          syncNarrativeUI();
+          syncExplorerUI();
+          syncRegimeUI();
+          syncOverridesUI();
+          syncDockUI();
+          syncLegendUI();
+        }
+
+        function enterStep(targetIndex, options) {
+          var opts = options || {};
+          var total = NarrativeStoryboard.getCount();
+          var clamped = MathEngine.clamp(targetIndex, 0, total - 1);
+          var step = NarrativeStoryboard.steps[clamped];
+
+          // Yield any running animations immediately when stepping Back / Next / Restart
+          Renderer.stopAutoPlay();
+          SharedState.stepIndex = clamped;
+
+          // Regime transition logic: preserve user-pinned regime unless restarting or explicitly overridden
+          if (opts.forceDefaultRegime && step.defaultRegime) {
+            SharedState.regime = step.defaultRegime;
+            SharedState.userPinnedRegime = false;
+          } else if ((!SharedState.userPinnedRegime || step.forceRegimeOnEnter) && step.defaultRegime) {
+            SharedState.regime = step.defaultRegime;
+          }
+
+          // Apply deterministic step target parameters (Shallow copy into SharedState.params)
+          if (step.params) {
+            var keys = Object.keys(step.params);
+            for (var i = 0; i < keys.length; i++) {
+              SharedState.params[keys[i]] = step.params[keys[i]];
+            }
+          }
+
+          var instant = Boolean(opts.instant);
+          if (step.camera) {
+            Renderer.setCameraSmooth(step.camera.pos, step.camera.target, instant ? 0 : 0.65);
+          }
+
+          if (step.autoPlay && !opts.skipAutoPlay && step.autoPlay.type === 'sweep') {
+            Renderer.startSweepAutoPlay(step.autoPlay.from, step.autoPlay.to, step.autoPlay.duration);
+          }
+
+          syncAllUI();
+          Renderer.markSceneDirty();
+        }
+
+        function setMobileTab(tabName) {
+          SharedState.activeMobileTab = tabName;
+          dom.leftPanel.setAttribute('data-active-tab', tabName);
+
+          for (var i = 0; i < dom.mobileTabs.length; i++) {
+            var btn = dom.mobileTabs[i];
+            var active = btn.getAttribute('data-tab') === tabName;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-selected', String(active));
+          }
+
+          // Tapping any tab while collapsed immediately restores the 50% sheet
+          if (SharedState.sheetCollapsed) {
+            setSheetCollapsed(false);
+          } else {
+            Renderer.scheduleResize();
+          }
+        }
+
+        function setSheetCollapsed(collapsed) {
+          SharedState.sheetCollapsed = Boolean(collapsed);
+          dom.leftPanel.classList.toggle('is-sheet-collapsed', SharedState.sheetCollapsed);
+          dom.sheetCollapseBtn.setAttribute('aria-expanded', String(!SharedState.sheetCollapsed));
+          dom.sheetCollapseBtn.setAttribute('aria-label', SharedState.sheetCollapsed ? 'Expand control sheet' : 'Collapse control sheet');
+          dom.sheetCollapseLabel.textContent = SharedState.sheetCollapsed ? 'Expand' : 'Collapse';
+          Renderer.scheduleResize();
+        }
+
+        function toggleTheme() {
+          SharedState.theme = SharedState.theme === 'dark' ? 'light' : 'dark';
+          dom.html.setAttribute('data-theme', SharedState.theme);
+          dom.themeToggleLabel.textContent = SharedState.theme === 'dark' ? 'Light' : 'Dark';
+          Renderer.applyTheme();
+        }
+
+        function bindEvents() {
+          // Header controls
+          dom.themeToggleBtn.addEventListener('click', toggleTheme);
+
+          dom.resetViewBtn.addEventListener('click', function () {
+            var step = NarrativeStoryboard.steps[SharedState.stepIndex];
+            if (step && step.camera) {
+              Renderer.setCameraSmooth(step.camera.pos, step.camera.target, 0.55);
+            } else {
+              Renderer.setCameraPreset('iso');
+            }
+          });
+
+          dom.restartNarrativeBtn.addEventListener('click', function () {
+            SharedState.resetOverrides();
+            enterStep(0, { forceDefaultRegime: true });
+          });
+
+          // Desktop collapsible section headers (ignored on mobile < 900px)
+          var headers = document.querySelectorAll('.section-header[data-toggle-section]');
+          for (var h = 0; h < headers.length; h++) {
+            headers[h].addEventListener('click', function (e) {
+              if (e.target.closest('.stepper-group')) return;
+              if (window.innerWidth < 900) return;
+              var secId = this.getAttribute('data-toggle-section');
+              var sec = document.getElementById(secId);
+              if (!sec) return;
+              var collapsed = sec.classList.toggle('is-collapsed');
+              var cbtn = sec.querySelector('.collapse-btn');
+              if (cbtn) cbtn.setAttribute('aria-expanded', String(!collapsed));
+            });
+          }
+
+          // Mobile sheet tab bar & collapse button
+          for (var t = 0; t < dom.mobileTabs.length; t++) {
+            dom.mobileTabs[t].addEventListener('click', function () {
+              setMobileTab(this.getAttribute('data-tab'));
+            });
+          }
+          dom.sheetCollapseBtn.addEventListener('click', function () {
+            setSheetCollapsed(!SharedState.sheetCollapsed);
+          });
+
+          // Narrative Back / Next stepper (adapts automatically to any step count)
+          dom.stepBackBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (SharedState.stepIndex > 0) enterStep(SharedState.stepIndex - 1);
+          });
+
+          dom.stepNextBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            if (SharedState.stepIndex < NarrativeStoryboard.getCount() - 1) {
+              enterStep(SharedState.stepIndex + 1);
+            }
+          });
+
+          // Presenter-clicker & keyboard navigation (ignored inside form inputs)
+          document.addEventListener('keydown', function (e) {
+            var active = document.activeElement;
+            if (active) {
+              var tag = active.tagName;
+              if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || active.isContentEditable) {
+                return;
+              }
+            }
+            if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+              if (SharedState.stepIndex < NarrativeStoryboard.getCount() - 1) {
+                e.preventDefault();
+                enterStep(SharedState.stepIndex + 1);
+              }
+            } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+              if (SharedState.stepIndex > 0) {
+                e.preventDefault();
+                enterStep(SharedState.stepIndex - 1);
+              }
+            }
+          });
+
+          /* TEMPLATE_SLOT: Bind Card 2 topic-specific controls */
+          if (dom.primaryParamSlider) {
+            dom.primaryParamSlider.addEventListener('input', function () {
+              var val = parseFloat(this.value);
+              Renderer.stopAutoPlay();
+              SharedState.params.t = MathEngine.clamp(val, 0.40, 1.60);
+              syncExplorerUI();
+              Renderer.markSceneDirty();
+            });
+          }
+
+          if (dom.modePillGroup) {
+            dom.modePillGroup.addEventListener('click', function (e) {
+              var btn = e.target.closest('.pill-btn');
+              if (!btn) return;
+              SharedState.params.mode = btn.getAttribute('data-mode');
+              syncExplorerUI();
+              Renderer.markSceneDirty();
+            });
+          }
+
+          if (dom.playPrimaryBtn) {
+            dom.playPrimaryBtn.addEventListener('click', function () {
+              if (SharedState.activeAutoPlay && SharedState.activeAutoPlay.type === 'sweep') {
+                Renderer.stopAutoPlay();
+                syncPlayButtonsUI();
+                return;
+              }
+              var startT = SharedState.params.t >= 1.55 ? 0.50 : SharedState.params.t;
+              Renderer.startSweepAutoPlay(startT, 1.60, 2.0);
+              syncPlayButtonsUI();
+            });
+          }
+
+          // Reset Overrides to Auto
+          dom.resetOverridesBtn.addEventListener('click', function () {
+            SharedState.resetOverrides();
+            syncOverridesUI();
+            syncLegendUI();
+            Renderer.markSceneDirty();
+          });
+
+          // Viewport legend toggle (collapsed by default)
+          dom.legendToggleBtn.addEventListener('click', function () {
+            var collapsed = dom.viewportLegendWrap.classList.toggle('is-collapsed');
+            dom.legendToggleBtn.setAttribute('aria-expanded', String(!collapsed));
+          });
+
+          // Desktop floating bottom dock
+          dom.dockToggleBtn.addEventListener('click', function () {
+            var collapsed = dom.bottomDockWrap.classList.toggle('is-collapsed');
+            dom.dockToggleBtn.setAttribute('aria-expanded', String(!collapsed));
+          });
+
+          for (var c = 0; c < dom.dockCamBtns.length; c++) {
+            dom.dockCamBtns[c].addEventListener('click', function () {
+              Renderer.setCameraPreset(this.getAttribute('data-cam'));
+            });
+          }
+
+          if (dom.surfaceOpacitySlider) {
+            dom.surfaceOpacitySlider.addEventListener('input', function () {
+              SharedState.surfaceOpacity = MathEngine.clamp(parseFloat(this.value), 0.15, 0.95);
+              syncDockUI();
+              Renderer.markSceneDirty();
+            });
+          }
+        }
+
+        function init() {
+          cacheDOM();
+          buildRegimeButtons();
+          buildOverrideAndLegendRows();
+          bindEvents();
+
+          if (!MathEngine.runSelfCheck()) {
+            setWarning('Numerical self-check detected a discrepancy.');
+          }
+
+          Renderer.init(dom.viewportWrap, {
+            onAnimSync: function (kind) {
+              if (kind === 'sweep') {
+                syncExplorerUI();
+              }
+            },
+            onAnimComplete: function () {
+              syncExplorerUI();
+              syncLegendUI();
+            },
+            onStatusWarning: function (msg) {
+              setWarning(msg);
+            }
+          });
+
+          // Boot cleanly at Step 1 (first regime, instant camera placement)
+          enterStep(0, { forceDefaultRegime: true, instant: true });
+        }
+
+        return { init: init };
+      })();
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', UIController.init);
+      } else {
+        UIController.init();
+      }
+    })();
+  </script>
+</body>
+</html>
