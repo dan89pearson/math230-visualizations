@@ -2730,13 +2730,14 @@
             amber: get('--math-amber', isLight ? '#d97706' : '#fbbf24'),
             indigo: get('--math-indigo', isLight ? '#4338ca' : '#6366f1'),
             neutral: get('--math-neutral', isLight ? '#94a3b8' : '#64748b'),
-            gridLine: isLight ? 'rgba(148, 163, 184, 0.28)' : 'rgba(71, 85, 105, 0.34)',
-            axisLine: isLight ? 'rgba(71, 85, 105, 0.65)' : 'rgba(148, 163, 184, 0.56)',
-            circleRim: isLight ? 'rgba(51, 65, 85, 0.45)' : 'rgba(148, 163, 184, 0.46)',
-            springStroke: isLight ? '#475569' : '#94a3b8',
-            wallFill: isLight ? '#e2e8f0' : '#1e293b',
-            wallStroke: isLight ? '#64748b' : '#64748b',
-            pillBg: isLight ? 'rgba(255, 255, 255, 0.90)' : 'rgba(15, 23, 42, 0.88)'
+            gridLine: isLight ? 'rgba(100, 116, 139, 0.34)' : 'rgba(100, 116, 139, 0.38)',
+            axisLine: isLight ? 'rgba(51, 65, 85, 0.80)' : 'rgba(148, 163, 184, 0.78)',
+            circleRim: isLight ? 'rgba(30, 41, 59, 0.65)' : 'rgba(148, 163, 184, 0.68)',
+            projLine: isLight ? '#475569' : '#94a3b8',
+            springStroke: isLight ? '#334155' : '#cbd5e1',
+            wallFill: isLight ? '#cbd5e1' : '#334155',
+            wallStroke: isLight ? '#475569' : '#94a3b8',
+            pillBg: isLight ? 'rgba(255, 255, 255, 0.94)' : 'rgba(15, 23, 42, 0.92)'
           };
         }
 
@@ -2752,10 +2753,10 @@
           var dockWrap = document.getElementById('bottomDockWrap');
           var dockExpanded = !isMobile && dockWrap && !dockWrap.classList.contains('is-collapsed');
 
-          var padL = isMobile ? 12 : 24;
-          var padR = isMobile ? 14 : 28;
-          var padT = bannerVis ? (isMobile ? 74 : 62) : (isMobile ? 36 : 42);
-          var padB = isMobile ? 14 : (dockExpanded ? 74 : 38);
+          var padL = isMobile ? 12 : 26;
+          var padR = isMobile ? 14 : 30;
+          var padT = bannerVis ? (isMobile ? 76 : 68) : (isMobile ? 38 : 46);
+          var padB = isMobile ? 16 : (dockExpanded ? 78 : 42);
 
           var availW = Math.max(120, width - padL - padR);
           var availH = Math.max(120, height - padT - padB);
@@ -2774,31 +2775,31 @@
 
           var cx = leftZoneX + leftZoneW * 0.5;
           // Slightly shift cx right when track is visible so the left wall at -1.35 A balances neatly
-          var wallShift = p * Math.min(18, leftZoneW * 0.04);
+          var wallShift = p * Math.min(22, leftZoneW * 0.045);
           cx += wallShift;
 
           var cy = padT + upperH * 0.5;
-          var trackY = padT + upperH + Math.max(24, lowerH * 0.52);
+          var trackY = padT + upperH + Math.max(26, lowerH * 0.52);
 
-          // Scale R_unit so circle + wall (-1.35) + velocity arrows (0.48) + labels never clip
-          var maxRByW = (leftZoneW * 0.5 - wallShift * 0.4) / 1.54;
-          var maxRByH = (upperH * 0.5) / 1.46;
-          var R_unit = Math.max(28, Math.min(maxRByW, maxRByH, isMobile ? 120 : 155));
+          // Scale R_unit generously for projector visibility while keeping wall (-1.35), arrows (0.48), and labels inside bounds
+          var maxRByW = (leftZoneW * 0.5 - wallShift * 0.35) / 1.48;
+          var maxRByH = (upperH * 0.5) / 1.38;
+          var R_unit = Math.max(28, Math.min(maxRByW, maxRByH, isMobile ? 125 : 195));
           var R = R_unit * SharedState.params.A;
 
           var waveRect = null;
           if (s > 0.02 || ov.waveGraph) {
             var wLeft = padL + splitLeftW + gap;
             var wW = Math.max(80, availW - splitLeftW - gap);
-            var plotPadL = isCompact ? 28 : 36;
-            var plotPadR = isCompact ? 12 : 18;
-            var plotPadT = isCompact ? 18 : 24;
-            var plotPadB = isCompact ? 26 : 32;
+            var plotPadL = isCompact ? 34 : 46;
+            var plotPadR = isCompact ? 18 : 28;
+            var plotPadT = isCompact ? 22 : 30;
+            var plotPadB = isCompact ? 30 : 40;
             var plotTop = padT + plotPadT;
             var plotH = Math.max(60, availH - plotPadT - plotPadB);
             // Align wave vertical center and ±1 scale nicely within right zone
             var waveCy = plotTop + plotH * 0.5;
-            var waveAmpUnit = Math.min(plotH * 0.44, R_unit * 1.15);
+            var waveAmpUnit = Math.min(plotH * 0.45, R_unit * 1.25);
             waveRect = {
               outerX: wLeft,
               outerY: padT,
@@ -2834,8 +2835,8 @@
           var len = Math.hypot(dx, dy);
           if (len < 1.5) return; // True 1:1 scaling: vanishes smoothly with no artificial floor
 
-          var hl = Math.min(headLen || 9, len * 0.55);
-          var hw = hl * 0.52;
+          var hl = Math.min(headLen || 13, len * 0.58);
+          var hw = hl * 0.54;
           var ux = dx / len;
           var uy = dy / len;
           var bx = x2 - ux * hl;
@@ -2845,7 +2846,7 @@
           if (alpha !== undefined) ctx.globalAlpha = alpha;
           ctx.strokeStyle = color;
           ctx.fillStyle = color;
-          ctx.lineWidth = lineWidth || 2.4;
+          ctx.lineWidth = lineWidth || 3.4;
           ctx.lineCap = 'round';
 
           ctx.beginPath();
@@ -2863,18 +2864,21 @@
         }
 
         function drawMathLabel(base, sub, x, y, color, fontSize, align, italic) {
-          var fs = fontSize || (layout.isCompact ? 11.5 : 13.5);
-          var fontStyle = (italic !== false ? 'italic ' : '') + '600 ';
+          var fs = fontSize || (layout.isCompact ? 13 : 18);
+          var fontStyle = (italic !== false ? 'italic ' : '') + '700 ';
           ctx.save();
           ctx.font = fontStyle + fs + "px 'STIX Two Text', Georgia, serif";
-          ctx.fillStyle = color;
           ctx.textBaseline = 'middle';
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = layout.isCompact ? 3.0 : 4.2;
+          ctx.strokeStyle = colors.bgCanvas;
+          ctx.fillStyle = color;
 
           var baseW = ctx.measureText(base).width;
           var subFs = fs * 0.72;
           var subW = 0;
           if (sub) {
-            ctx.font = '600 ' + subFs + "px 'STIX Two Text', Georgia, serif";
+            ctx.font = '700 ' + subFs + "px 'STIX Two Text', Georgia, serif";
             subW = ctx.measureText(sub).width;
           }
           var totalW = baseW + subW;
@@ -2884,24 +2888,26 @@
 
           ctx.textAlign = 'left';
           ctx.font = fontStyle + fs + "px 'STIX Two Text', Georgia, serif";
+          ctx.strokeText(base, startX, y);
           ctx.fillText(base, startX, y);
           if (sub) {
-            ctx.font = '600 ' + subFs + "px 'STIX Two Text', Georgia, serif";
-            ctx.fillText(sub, startX + baseW + 0.5, y + fs * 0.28);
+            ctx.font = '700 ' + subFs + "px 'STIX Two Text', Georgia, serif";
+            ctx.strokeText(sub, startX + baseW + 0.8, y + fs * 0.28);
+            ctx.fillText(sub, startX + baseW + 0.8, y + fs * 0.28);
           }
           ctx.restore();
         }
 
         function drawLabelPill(text, x, y, borderColor, textColor) {
-          var fs = layout.isCompact ? 10 : 11.5;
+          var fs = layout.isCompact ? 11.5 : 15;
           ctx.save();
-          ctx.font = "600 " + fs + "px 'Plus Jakarta Sans', sans-serif";
+          ctx.font = "700 " + fs + "px 'Plus Jakarta Sans', sans-serif";
           var tw = ctx.measureText(text).width;
-          var pw = tw + 12;
-          var ph = fs + 8;
+          var pw = tw + (layout.isCompact ? 14 : 18);
+          var ph = fs + (layout.isCompact ? 9 : 12);
           var px = x - pw * 0.5;
           var py = y - ph * 0.5;
-          var r = 5;
+          var r = 6;
 
           ctx.beginPath();
           ctx.moveTo(px + r, py);
@@ -2917,7 +2923,7 @@
 
           ctx.fillStyle = colors.pillBg;
           ctx.fill();
-          ctx.lineWidth = 1.2;
+          ctx.lineWidth = 1.8;
           ctx.strokeStyle = borderColor;
           ctx.stroke();
 
@@ -2931,14 +2937,14 @@
         function drawSpring(xStart, xEnd, y, ampPx, coils) {
           var span = xEnd - xStart;
           if (span < 12) return;
-          var lead = Math.min(10, span * 0.14);
+          var lead = Math.min(12, span * 0.14);
           var coilSpan = span - 2 * lead;
           var n = coils || 10;
           var step = coilSpan / n;
 
           ctx.save();
           ctx.strokeStyle = colors.springStroke;
-          ctx.lineWidth = layout.isCompact ? 1.8 : 2.1;
+          ctx.lineWidth = layout.isCompact ? 2.2 : 3.2;
           ctx.lineJoin = 'round';
           ctx.lineCap = 'round';
           ctx.beginPath();
@@ -2983,12 +2989,12 @@
 
           // 1. Turning-point amber rails (behind circle & track)
           if (ov.turningZones) {
-            var railTop = cy - R - (isCompact ? 12 : 16);
-            var railBot = showTrack ? (trackY + (isCompact ? 20 : 26)) : (cy + R + (isCompact ? 12 : 16));
+            var railTop = cy - R - (isCompact ? 14 : 20);
+            var railBot = showTrack ? (trackY + (isCompact ? 22 : 30)) : (cy + R + (isCompact ? 14 : 20));
             ctx.save();
-            ctx.strokeStyle = hexToRgba(colors.amber, 0.58);
-            ctx.lineWidth = 1.4;
-            ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = hexToRgba(colors.amber, 0.78);
+            ctx.lineWidth = isCompact ? 1.8 : 2.6;
+            ctx.setLineDash(isCompact ? [5, 4] : [7, 5]);
             ctx.beginPath();
             ctx.moveTo(cx + R, railTop);
             ctx.lineTo(cx + R, railBot);
@@ -2997,17 +3003,17 @@
             ctx.stroke();
             ctx.setLineDash([]);
 
-            // Subtle amber badges at top of rails
-            drawMathLabel('+A', '', cx + R, railTop - 9, colors.amber, isCompact ? 10.5 : 12, 'center', true);
-            drawMathLabel('−A', '', cx - R, railTop - 9, colors.amber, isCompact ? 10.5 : 12, 'center', true);
+            // Bold amber labels at top of rails
+            drawMathLabel('+A', '', cx + R, railTop - (isCompact ? 11 : 14), colors.amber, isCompact ? 12 : 17, 'center', true);
+            drawMathLabel('−A', '', cx - R, railTop - (isCompact ? 11 : 14), colors.amber, isCompact ? 12 : 17, 'center', true);
             ctx.restore();
           }
 
           // 2. Circle coordinate axes (+x, +y)
-          var axisExt = Math.max(R, Ru) * 1.24;
+          var axisExt = Math.max(R, Ru) * 1.22;
           ctx.save();
           ctx.strokeStyle = colors.axisLine;
-          ctx.lineWidth = 1.2;
+          ctx.lineWidth = isCompact ? 1.6 : 2.2;
           ctx.beginPath();
           ctx.moveTo(cx - axisExt, cy);
           ctx.lineTo(cx + axisExt, cy);
@@ -3015,30 +3021,31 @@
           ctx.lineTo(cx, cy - axisExt);
           ctx.stroke();
 
-          // Small axis arrowheads
-          drawArrow(cx + axisExt - 8, cy, cx + axisExt + 4, cy, colors.axisLine, 1.2, 6);
-          drawArrow(cx, cy - axisExt + 8, cx, cy - axisExt - 4, colors.axisLine, 1.2, 6);
+          // Crisp axis arrowheads
+          drawArrow(cx + axisExt - 10, cy, cx + axisExt + 6, cy, colors.axisLine, isCompact ? 1.6 : 2.2, isCompact ? 7.5 : 10);
+          drawArrow(cx, cy - axisExt + 10, cx, cy - axisExt - 6, colors.axisLine, isCompact ? 1.6 : 2.2, isCompact ? 7.5 : 10);
 
-          drawMathLabel('x', '', cx + axisExt + 12, cy, colors.textMuted, isCompact ? 11.5 : 13, 'center', true);
-          drawMathLabel('y', '', cx, cy - axisExt - 12, colors.textMuted, isCompact ? 11.5 : 13, 'center', true);
+          drawMathLabel('x', '', cx + axisExt + (isCompact ? 13 : 18), cy, colors.textSecondary, isCompact ? 13.5 : 19, 'center', true);
+          drawMathLabel('y', '', cx, cy - axisExt - (isCompact ? 14 : 18), colors.textSecondary, isCompact ? 13.5 : 19, 'center', true);
 
-          // Subtle +A / -A ticks on x-axis when turningZones is off
+          // Bold +A / -A ticks on x-axis when turningZones is off
           if (!ov.turningZones) {
+            var tickH = isCompact ? 5 : 7;
             ctx.beginPath();
-            ctx.moveTo(cx + R, cy - 4);
-            ctx.lineTo(cx + R, cy + 4);
-            ctx.moveTo(cx - R, cy - 4);
-            ctx.lineTo(cx - R, cy + 4);
+            ctx.moveTo(cx + R, cy - tickH);
+            ctx.lineTo(cx + R, cy + tickH);
+            ctx.moveTo(cx - R, cy - tickH);
+            ctx.lineTo(cx - R, cy + tickH);
             ctx.stroke();
-            drawMathLabel('+A', '', cx + R + 3, cy + (isCompact ? 13 : 15), colors.textMuted, isCompact ? 10 : 11.5, 'left', true);
-            drawMathLabel('−A', '', cx - R - 3, cy + (isCompact ? 13 : 15), colors.textMuted, isCompact ? 10 : 11.5, 'right', true);
+            drawMathLabel('+A', '', cx + R + 4, cy + (isCompact ? 15 : 20), colors.textSecondary, isCompact ? 11.5 : 16, 'left', true);
+            drawMathLabel('−A', '', cx - R - 4, cy + (isCompact ? 15 : 20), colors.textSecondary, isCompact ? 11.5 : 16, 'right', true);
           }
 
           // Reference circle rim (dashed A=1 outer reference when A < 0.99)
           if (A < 0.99) {
             ctx.strokeStyle = colors.gridLine;
-            ctx.lineWidth = 1;
-            ctx.setLineDash([3, 4]);
+            ctx.lineWidth = isCompact ? 1.3 : 1.8;
+            ctx.setLineDash([4, 4]);
             ctx.beginPath();
             ctx.arc(cx, cy, Ru, 0, MathEngine.TWO_PI);
             ctx.stroke();
@@ -3047,21 +3054,21 @@
 
           // Active reference circle of radius R
           ctx.strokeStyle = colors.circleRim;
-          ctx.lineWidth = 1.8;
+          ctx.lineWidth = isCompact ? 2.2 : 3.0;
           ctx.beginPath();
           ctx.arc(cx, cy, R, 0, MathEngine.TWO_PI);
           ctx.stroke();
 
           // Center origin dot
-          ctx.fillStyle = colors.textMuted;
+          ctx.fillStyle = colors.textSecondary;
           ctx.beginPath();
-          ctx.arc(cx, cy, 2.8, 0, MathEngine.TWO_PI);
+          ctx.arc(cx, cy, isCompact ? 3.2 : 4.2, 0, MathEngine.TWO_PI);
           ctx.fill();
           ctx.restore();
 
           // 3. Phase & Angle Arcs (angleArc)
           if (ov.angleArc) {
-            var wedgeR = Math.min(R * 0.42, 42);
+            var wedgeR = Math.min(R * 0.44, isCompact ? 42 : 58);
             // Filled indigo wedge from +x (0) to phi
             if (Math.abs(phi) > 0.02) {
               ctx.save();
@@ -3070,29 +3077,29 @@
               // Canvas angles increase clockwise, math angles increase CCW -> negate!
               ctx.arc(cx, cy, wedgeR, 0, -phi, phi > 0);
               ctx.closePath();
-              ctx.fillStyle = hexToRgba(colors.indigo, colors.isLight ? 0.16 : 0.24);
+              ctx.fillStyle = hexToRgba(colors.indigo, colors.isLight ? 0.20 : 0.30);
               ctx.fill();
 
               // Signed arc rim
               ctx.beginPath();
               ctx.arc(cx, cy, wedgeR, 0, -phi, phi > 0);
               ctx.strokeStyle = colors.indigo;
-              ctx.lineWidth = 2.0;
+              ctx.lineWidth = isCompact ? 2.4 : 3.2;
               ctx.stroke();
 
-              // Small directional arrowhead at end of phi arc
+              // Directional arrowhead at end of phi arc
               var aEnd = -phi;
               var dirSign = phi > 0 ? -1 : 1; // CCW in canvas is negative angle
               var tipX = cx + Math.cos(aEnd) * wedgeR;
               var tipY = cy + Math.sin(aEnd) * wedgeR;
               var tanX = -Math.sin(aEnd) * dirSign;
               var tanY = Math.cos(aEnd) * dirSign;
-              drawArrow(tipX - tanX * 6, tipY - tanY * 6, tipX, tipY, colors.indigo, 1.8, 6);
+              drawArrow(tipX - tanX * 8, tipY - tanY * 8, tipX, tipY, colors.indigo, isCompact ? 2.2 : 2.8, isCompact ? 7 : 9.5);
 
               // Label φ along bisector
               var midPhi = phi * 0.5;
-              var lblR = wedgeR + (isCompact ? 11 : 14);
-              drawMathLabel('φ', '', cx + Math.cos(midPhi) * lblR, cy - Math.sin(midPhi) * lblR, colors.indigo, isCompact ? 11.5 : 13, 'center', true);
+              var lblR = wedgeR + (isCompact ? 13 : 19);
+              drawMathLabel('φ', '', cx + Math.cos(midPhi) * lblR, cy - Math.sin(midPhi) * lblR, colors.indigo, isCompact ? 13 : 18.5, 'center', true);
               ctx.restore();
             }
 
@@ -3101,22 +3108,22 @@
               ctx.save();
               ctx.beginPath();
               ctx.arc(cx, cy, wedgeR * 0.86, 0, phi, phi < 0);
-              ctx.strokeStyle = hexToRgba(colors.amber, 0.85);
-              ctx.lineWidth = 1.6;
-              ctx.setLineDash([4, 3]);
+              ctx.strokeStyle = hexToRgba(colors.amber, 0.92);
+              ctx.lineWidth = isCompact ? 2.0 : 2.8;
+              ctx.setLineDash([5, 4]);
               ctx.stroke();
               ctx.setLineDash([]);
               var midTw = -phi * 0.5;
-              var lblTwR = wedgeR * 0.86 + (isCompact ? 12 : 15);
-              drawMathLabel('−φ', '', cx + Math.cos(midTw) * lblTwR, cy - Math.sin(midTw) * lblTwR, colors.amber, isCompact ? 10.5 : 12, 'center', true);
+              var lblTwR = wedgeR * 0.86 + (isCompact ? 14 : 21);
+              drawMathLabel('−φ', '', cx + Math.cos(midTw) * lblTwR, cy - Math.sin(midTw) * lblTwR, colors.amber, isCompact ? 12 : 17.5, 'center', true);
               ctx.restore();
             }
 
             // Radius line to t = 0 anchor φ
             ctx.save();
-            ctx.strokeStyle = hexToRgba(colors.indigo, 0.45);
-            ctx.lineWidth = 1.3;
-            ctx.setLineDash([4, 4]);
+            ctx.strokeStyle = hexToRgba(colors.indigo, 0.58);
+            ctx.lineWidth = isCompact ? 1.6 : 2.2;
+            ctx.setLineDash([5, 4]);
             ctx.beginPath();
             ctx.moveTo(cx, cy);
             ctx.lineTo(p0x, p0y);
@@ -3127,28 +3134,28 @@
             // Swept angle ωt arc when t > 0.05
             var swept = omega * t;
             if (swept > 0.05) {
-              var sweepR = Math.min(R * 0.62, wedgeR + (isCompact ? 14 : 20));
+              var sweepR = Math.min(R * 0.64, wedgeR + (isCompact ? 16 : 26));
               var displaySweep = swept >= MathEngine.TWO_PI ? MathEngine.TWO_PI - 0.001 : swept;
               ctx.save();
               ctx.beginPath();
               ctx.arc(cx, cy, sweepR, -phi, -(phi + displaySweep), true);
-              ctx.strokeStyle = hexToRgba(colors.blue, 0.72);
-              ctx.lineWidth = 2.0;
+              ctx.strokeStyle = hexToRgba(colors.blue, 0.85);
+              ctx.lineWidth = isCompact ? 2.4 : 3.2;
               ctx.stroke();
 
               var midSwept = phi + Math.min(displaySweep, MathEngine.PI * 1.4) * 0.5;
-              var sLblR = sweepR + (isCompact ? 11 : 14);
-              drawMathLabel('ωt', '', cx + Math.cos(midSwept) * sLblR, cy - Math.sin(midSwept) * sLblR, colors.blue, isCompact ? 10.5 : 12, 'center', true);
+              var sLblR = sweepR + (isCompact ? 13 : 19);
+              drawMathLabel('ωt', '', cx + Math.cos(midSwept) * sLblR, cy - Math.sin(midSwept) * sLblR, colors.blue, isCompact ? 12.5 : 17.5, 'center', true);
               ctx.restore();
             }
 
             // Hollow anchor dot at t = 0 position φ
             ctx.save();
             ctx.beginPath();
-            ctx.arc(p0x, p0y, isCompact ? 4.2 : 5, 0, MathEngine.TWO_PI);
+            ctx.arc(p0x, p0y, isCompact ? 5.2 : 7.2, 0, MathEngine.TWO_PI);
             ctx.fillStyle = colors.bgCanvas;
             ctx.fill();
-            ctx.lineWidth = 2;
+            ctx.lineWidth = isCompact ? 2.4 : 3.0;
             ctx.strokeStyle = colors.indigo;
             ctx.stroke();
             ctx.restore();
@@ -3156,8 +3163,8 @@
 
           // 4. Radius vector from O to active particle P
           ctx.save();
-          ctx.strokeStyle = hexToRgba(colors.blue, 0.75);
-          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = hexToRgba(colors.blue, 0.88);
+          ctx.lineWidth = isCompact ? 2.4 : 3.4;
           ctx.beginPath();
           ctx.moveTo(cx, cy);
           ctx.lineTo(px, py);
@@ -3172,64 +3179,65 @@
             // Floor track rail
             var wallX = cx - 1.35 * Ru;
             var trackRight = cx + 1.25 * Ru;
-            var blockW = isCompact ? 22 : 28;
-            var blockH = isCompact ? 18 : 22;
+            var blockW = isCompact ? 26 : 38;
+            var blockH = isCompact ? 20 : 28;
 
-            // Fixed left wall with diagonal hatching
-            var wallTop = trackY - blockH * 0.85;
-            var wallBot = trackY + blockH * 0.72;
+            // Fixed left wall with bold diagonal hatching
+            var wallTop = trackY - blockH * 0.90;
+            var wallBot = trackY + blockH * 0.78;
+            var wallW = isCompact ? 9 : 12;
             ctx.fillStyle = colors.wallFill;
-            ctx.fillRect(wallX - 9, wallTop, 9, wallBot - wallTop);
+            ctx.fillRect(wallX - wallW, wallTop, wallW, wallBot - wallTop);
             ctx.strokeStyle = colors.wallStroke;
-            ctx.lineWidth = 1.6;
+            ctx.lineWidth = isCompact ? 2.0 : 2.6;
             ctx.beginPath();
             ctx.moveTo(wallX, wallTop);
             ctx.lineTo(wallX, wallBot);
             ctx.stroke();
 
-            ctx.lineWidth = 1;
+            ctx.lineWidth = isCompact ? 1.2 : 1.6;
             ctx.beginPath();
-            for (var hy = wallTop + 4; hy < wallBot; hy += 6) {
+            for (var hy = wallTop + 4; hy < wallBot; hy += 7) {
               ctx.moveTo(wallX, hy);
-              ctx.lineTo(wallX - 8, hy + 5);
+              ctx.lineTo(wallX - wallW + 1, hy + 6);
             }
             ctx.stroke();
 
             // Track baseline & neutral equilibrium tick at x = 0
             ctx.strokeStyle = colors.borderStrong;
-            ctx.lineWidth = 1.4;
+            ctx.lineWidth = isCompact ? 1.8 : 2.4;
             ctx.beginPath();
-            ctx.moveTo(wallX, trackY + blockH * 0.65);
-            ctx.lineTo(trackRight, trackY + blockH * 0.65);
+            ctx.moveTo(wallX, trackY + blockH * 0.68);
+            ctx.lineTo(trackRight, trackY + blockH * 0.68);
             ctx.stroke();
 
-            ctx.strokeStyle = colors.textMuted;
-            ctx.lineWidth = 1.2;
-            ctx.setLineDash([3, 3]);
+            ctx.strokeStyle = colors.textSecondary;
+            ctx.lineWidth = isCompact ? 1.5 : 2.0;
+            ctx.setLineDash([4, 4]);
             ctx.beginPath();
-            ctx.moveTo(cx, trackY - blockH * 0.9);
-            ctx.lineTo(cx, trackY + blockH * 0.95);
+            ctx.moveTo(cx, trackY - blockH * 0.92);
+            ctx.lineTo(cx, trackY + blockH * 0.96);
             ctx.stroke();
             ctx.setLineDash([]);
-            drawMathLabel('0', '', cx, trackY + blockH * 0.65 + (isCompact ? 11 : 13), colors.textMuted, isCompact ? 10 : 11.5, 'center', false);
+            drawMathLabel('0', '', cx, trackY + blockH * 0.68 + (isCompact ? 13 : 18), colors.textSecondary, isCompact ? 11.5 : 16, 'center', false);
 
-            // Subtle horizontal guide showing x(t) along track from 0 to mass
+            // Horizontal displacement highlight showing x(t) along track from 0 to mass
             if (Math.abs(px - cx) > 3) {
-              ctx.strokeStyle = hexToRgba(colors.blue, 0.35);
-              ctx.lineWidth = 2.4;
+              ctx.strokeStyle = hexToRgba(colors.blue, 0.50);
+              ctx.lineWidth = isCompact ? 3.0 : 4.2;
               ctx.beginPath();
-              ctx.moveTo(cx, trackY + blockH * 0.65);
-              ctx.lineTo(px, trackY + blockH * 0.65);
+              ctx.moveTo(cx, trackY + blockH * 0.68);
+              ctx.lineTo(px, trackY + blockH * 0.68);
               ctx.stroke();
             }
 
             // Dynamic zigzag spring from wall to left face of mass block
-            drawSpring(wallX, px - blockW * 0.5, trackY, isCompact ? 5.5 : 7, 10);
+            drawSpring(wallX, px - blockW * 0.5, trackY, isCompact ? 6.5 : 9.5, 10);
 
             // Vertical dashed projection drop line from P straight down to mass center
-            ctx.strokeStyle = colors.neutral;
-            ctx.lineWidth = 1.5;
-            ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = colors.projLine;
+            ctx.lineWidth = isCompact ? 2.0 : 2.8;
+            ctx.setLineDash(isCompact ? [5, 4] : [7, 5]);
             ctx.beginPath();
             ctx.moveTo(px, py);
             ctx.lineTo(px, trackY);
@@ -3238,9 +3246,9 @@
 
             // Twin vertical projection & ghost track marker
             if (twinActive && !isTurnPhi) {
-              ctx.strokeStyle = hexToRgba(colors.amber, t < 0.02 ? 0.90 : 0.62);
-              ctx.lineWidth = t < 0.02 ? 2.1 : 1.4;
-              ctx.setLineDash(t < 0.02 ? [6, 3] : [4, 4]);
+              ctx.strokeStyle = hexToRgba(colors.amber, t < 0.02 ? 0.95 : 0.78);
+              ctx.lineWidth = t < 0.02 ? (isCompact ? 2.6 : 3.6) : (isCompact ? 1.9 : 2.6);
+              ctx.setLineDash(t < 0.02 ? [7, 4] : [5, 4]);
               ctx.beginPath();
               if (t < 0.02) {
                 // Shared vertical chord linking (+φ) and (-φ) straight down to x₀
@@ -3256,10 +3264,10 @@
               if (t >= 0.02) {
                 // Hollow amber twin ghost mass marker on track
                 ctx.beginPath();
-                ctx.arc(tx, trackY, isCompact ? 5 : 6, 0, MathEngine.TWO_PI);
+                ctx.arc(tx, trackY, isCompact ? 6.2 : 8.5, 0, MathEngine.TWO_PI);
                 ctx.fillStyle = colors.bgCanvas;
                 ctx.fill();
-                ctx.lineWidth = 2;
+                ctx.lineWidth = isCompact ? 2.6 : 3.4;
                 ctx.strokeStyle = colors.amber;
                 ctx.stroke();
               }
@@ -3270,10 +3278,10 @@
               ctx.save();
               ctx.beginPath();
               ctx.arc(px, trackY, blockW * 0.72, 0, MathEngine.TWO_PI);
-              ctx.fillStyle = hexToRgba(colors.amber, 0.22);
+              ctx.fillStyle = hexToRgba(colors.amber, 0.26);
               ctx.fill();
-              ctx.strokeStyle = hexToRgba(colors.amber, 0.78);
-              ctx.lineWidth = 1.6;
+              ctx.strokeStyle = hexToRgba(colors.amber, 0.88);
+              ctx.lineWidth = isCompact ? 2.0 : 2.6;
               ctx.stroke();
               ctx.restore();
             }
@@ -3281,7 +3289,7 @@
             // Mass block centered at (px, trackY)
             var bx = px - blockW * 0.5;
             var by = trackY - blockH * 0.5;
-            var br = 5;
+            var br = 6;
             ctx.beginPath();
             ctx.moveTo(bx + br, by);
             ctx.lineTo(bx + blockW - br, by);
@@ -3296,13 +3304,13 @@
 
             ctx.fillStyle = colors.bgElevated;
             ctx.fill();
-            ctx.lineWidth = 2.0;
+            ctx.lineWidth = isCompact ? 2.4 : 3.2;
             ctx.strokeStyle = colors.blue;
             ctx.stroke();
 
             // Center dot inside mass block
             ctx.beginPath();
-            ctx.arc(px, trackY, 3.2, 0, MathEngine.TWO_PI);
+            ctx.arc(px, trackY, isCompact ? 3.8 : 5.0, 0, MathEngine.TWO_PI);
             ctx.fillStyle = colors.blue;
             ctx.fill();
 
@@ -3313,9 +3321,9 @@
           if (flipPulse > 0.01) {
             ctx.save();
             var aPulse = flipPulse;
-            ctx.strokeStyle = hexToRgba(colors.indigo, aPulse * 0.85);
-            ctx.lineWidth = 2.2;
-            ctx.setLineDash([4, 3]);
+            ctx.strokeStyle = hexToRgba(colors.indigo, aPulse * 0.9);
+            ctx.lineWidth = isCompact ? 2.6 : 3.6;
+            ctx.setLineDash([5, 4]);
             ctx.beginPath();
             ctx.moveTo(p0x, cy - A * Math.sin(phi) * Ru);
             ctx.lineTo(p0x, cy + A * Math.sin(phi) * Ru);
@@ -3323,9 +3331,9 @@
             ctx.setLineDash([]);
 
             ctx.beginPath();
-            ctx.arc(p0x, p0y, (isCompact ? 9 : 11) + (1 - aPulse) * 14, 0, MathEngine.TWO_PI);
-            ctx.strokeStyle = hexToRgba(colors.amber, aPulse * 0.9);
-            ctx.lineWidth = 2.2;
+            ctx.arc(p0x, p0y, (isCompact ? 11 : 15) + (1 - aPulse) * 18, 0, MathEngine.TWO_PI);
+            ctx.strokeStyle = hexToRgba(colors.amber, aPulse * 0.95);
+            ctx.lineWidth = isCompact ? 2.6 : 3.4;
             ctx.stroke();
             ctx.restore();
           }
@@ -3335,9 +3343,9 @@
             if (!isTurnPhi) {
               // Twin radius line
               ctx.save();
-              ctx.strokeStyle = hexToRgba(colors.amber, 0.55);
-              ctx.lineWidth = 1.4;
-              ctx.setLineDash([4, 4]);
+              ctx.strokeStyle = hexToRgba(colors.amber, 0.72);
+              ctx.lineWidth = isCompact ? 1.8 : 2.5;
+              ctx.setLineDash([5, 4]);
               ctx.beginPath();
               ctx.moveTo(cx, cy);
               ctx.lineTo(tx, ty);
@@ -3349,35 +3357,35 @@
                 var kvTw = (0.48 * Ru) / Math.max(1.0, omega);
                 var tvxEnd = tx + st.vxTwin * kvTw;
                 var tvyEnd = ty - st.vyTwin * kvTw;
-                drawArrow(tx, ty, tvxEnd, tvyEnd, colors.amber, 2.1, 8, 0.9);
+                drawArrow(tx, ty, tvxEnd, tvyEnd, colors.amber, isCompact ? 2.6 : 3.8, isCompact ? 9.5 : 13, 0.95);
 
                 // Opposite horizontal velocity shadow for twin on track
                 if (showTrack) {
-                  var twTrackY = t < 0.02 ? trackY + (isCompact ? 7 : 8) : trackY;
-                  drawArrow(tx, twTrackY, tx + st.vxTwin * kvTw, twTrackY, colors.amber, 2.0, 7, 0.85);
+                  var twTrackY = t < 0.02 ? trackY + (isCompact ? 8 : 11) : trackY;
+                  drawArrow(tx, twTrackY, tx + st.vxTwin * kvTw, twTrackY, colors.amber, isCompact ? 2.6 : 3.8, isCompact ? 9 : 12.5, 0.92);
                 }
               }
 
               // Hollow amber twin dot
               ctx.beginPath();
-              ctx.arc(tx, ty, isCompact ? 5.5 : 6.8, 0, MathEngine.TWO_PI);
+              ctx.arc(tx, ty, isCompact ? 6.8 : 9.8, 0, MathEngine.TWO_PI);
               ctx.fillStyle = colors.bgCanvas;
               ctx.fill();
-              ctx.lineWidth = 2.4;
+              ctx.lineWidth = isCompact ? 2.8 : 3.6;
               ctx.strokeStyle = colors.amber;
               ctx.stroke();
 
               // Label −φ near twin at t ~ 0
               if (t < 0.05) {
                 var twNorm = Math.hypot(tx - cx, ty - cy) || 1;
-                var twLx = tx + ((tx - cx) / twNorm) * (isCompact ? 15 : 18);
-                var twLy = ty + ((ty - cy) / twNorm) * (isCompact ? 15 : 18);
-                drawMathLabel('−φ', '', twLx, twLy, colors.amber, isCompact ? 11 : 12.5, 'center', true);
+                var twLx = tx + ((tx - cx) / twNorm) * (isCompact ? 18 : 26);
+                var twLy = ty + ((ty - cy) / twNorm) * (isCompact ? 18 : 26);
+                drawMathLabel('−φ', '', twLx, twLy, colors.amber, isCompact ? 13 : 18.5, 'center', true);
               }
               ctx.restore();
             } else {
-              // Degenerate turning point: collapse twin onto primary dot with subtle label
-              var pillOffY = py - (isCompact ? 20 : 24);
+              // Degenerate turning point: collapse twin onto primary dot with clear pill
+              var pillOffY = py - (isCompact ? 24 : 32);
               drawLabelPill('Unique turning point', px, pillOffY, colors.amber, colors.amber);
             }
           }
@@ -3388,12 +3396,12 @@
             var vxTipX = px + st.vx * kv;
             var vxTipY = py - st.vy * kv;
 
-            // Subtle dashed vertical drop from tip of tangential arrow down to tip of shadow v_x
+            // Dashed vertical drop from tip of tangential arrow down to tip of shadow v_x
             if (showTrack && Math.abs(st.vx * kv) > 1.5) {
               ctx.save();
-              ctx.strokeStyle = hexToRgba(colors.green, 0.42);
-              ctx.lineWidth = 1.1;
-              ctx.setLineDash([3, 3]);
+              ctx.strokeStyle = hexToRgba(colors.green, 0.58);
+              ctx.lineWidth = isCompact ? 1.4 : 2.0;
+              ctx.setLineDash([4, 4]);
               ctx.beginPath();
               ctx.moveTo(vxTipX, vxTipY);
               ctx.lineTo(vxTipX, trackY);
@@ -3403,23 +3411,23 @@
             }
 
             // Tangential velocity vector v on circle
-            drawArrow(px, py, vxTipX, vxTipY, colors.green, 2.5, 9);
+            drawArrow(px, py, vxTipX, vxTipY, colors.green, isCompact ? 3.0 : 4.2, isCompact ? 10 : 14);
             var vLen = Math.hypot(vxTipX - px, vxTipY - py);
-            if (vLen > 12) {
-              var vmx = px + (vxTipX - px) * 0.58;
-              var vmy = py + (vxTipY - py) * 0.58;
+            if (vLen > 14) {
+              var vmx = px + (vxTipX - px) * 0.56;
+              var vmy = py + (vxTipY - py) * 0.56;
               var outX = (px - cx) / (R || 1);
               var outY = (py - cy) / (R || 1);
-              drawMathLabel('v', '', vmx + outX * 11, vmy + outY * 11, colors.green, isCompact ? 11.5 : 13, 'center', true);
+              drawMathLabel('v', '', vmx + outX * (isCompact ? 13 : 18), vmy + outY * (isCompact ? 13 : 18), colors.green, isCompact ? 13.5 : 19, 'center', true);
             }
 
             // Horizontal shadow velocity vector v_x on mass block
             if (showTrack) {
-              var mvY = (twinActive && !isTurnPhi && t < 0.02) ? trackY - (isCompact ? 5 : 6) : trackY;
+              var mvY = (twinActive && !isTurnPhi && t < 0.02) ? trackY - (isCompact ? 6 : 8) : trackY;
               var mvTipX = px + st.vx * kv;
-              drawArrow(px, mvY, mvTipX, mvY, colors.green, 2.6, 8.5);
-              if (Math.abs(mvTipX - px) > 16) {
-                drawMathLabel('v', 'x', (px + mvTipX) * 0.5, mvY - (isCompact ? 12 : 14), colors.green, isCompact ? 11 : 12.5, 'center', true);
+              drawArrow(px, mvY, mvTipX, mvY, colors.green, isCompact ? 3.0 : 4.2, isCompact ? 10 : 13.5);
+              if (Math.abs(mvTipX - px) > 18) {
+                drawMathLabel('v', 'x', (px + mvTipX) * 0.5, mvY - (isCompact ? 14 : 20), colors.green, isCompact ? 13 : 18.5, 'center', true);
               }
             }
           }
@@ -3430,12 +3438,12 @@
             var axTipX = px + st.ax * ka;
             var axTipY = py - st.ay * ka;
 
-            // Subtle dashed vertical drop from tip of a_c down to tip of shadow a_x
+            // Dashed vertical drop from tip of a_c down to tip of shadow a_x
             if (showTrack && Math.abs(st.ax * ka) > 1.5) {
               ctx.save();
-              ctx.strokeStyle = hexToRgba(colors.red, 0.42);
-              ctx.lineWidth = 1.1;
-              ctx.setLineDash([3, 3]);
+              ctx.strokeStyle = hexToRgba(colors.red, 0.58);
+              ctx.lineWidth = isCompact ? 1.4 : 2.0;
+              ctx.setLineDash([4, 4]);
               ctx.beginPath();
               ctx.moveTo(axTipX, axTipY);
               ctx.lineTo(axTipX, trackY);
@@ -3445,23 +3453,23 @@
             }
 
             // Centripetal acceleration a_c from P toward center O
-            drawArrow(px, py, axTipX, axTipY, colors.red, 2.5, 9);
+            drawArrow(px, py, axTipX, axTipY, colors.red, isCompact ? 3.0 : 4.2, isCompact ? 10 : 14);
             var aLen = Math.hypot(axTipX - px, axTipY - py);
-            if (aLen > 14) {
-              var amx = px + (axTipX - px) * 0.56;
-              var amy = py + (axTipY - py) * 0.56;
+            if (aLen > 16) {
+              var amx = px + (axTipX - px) * 0.54;
+              var amy = py + (axTipY - py) * 0.54;
               var perpX = -(py - cy) / (R || 1);
               var perpY = (px - cx) / (R || 1);
-              drawMathLabel('a', 'c', amx + perpX * 11, amy + perpY * 11, colors.red, isCompact ? 11 : 12.5, 'center', true);
+              drawMathLabel('a', 'c', amx + perpX * (isCompact ? 13 : 18), amy + perpY * (isCompact ? 13 : 18), colors.red, isCompact ? 13 : 18.5, 'center', true);
             }
 
             // Horizontal shadow acceleration a_x on mass block
             if (showTrack) {
               var maTipX = px + st.ax * ka;
-              var maY = ov.velVector ? trackY + (isCompact ? 6 : 7) : trackY;
-              drawArrow(px, maY, maTipX, maY, colors.red, 2.6, 8.5);
-              if (Math.abs(maTipX - px) > 16) {
-                drawMathLabel('a', 'x', (px + maTipX) * 0.5, maY + (isCompact ? 13 : 15), colors.red, isCompact ? 11 : 12.5, 'center', true);
+              var maY = ov.velVector ? trackY + (isCompact ? 7 : 10) : trackY;
+              drawArrow(px, maY, maTipX, maY, colors.red, isCompact ? 3.0 : 4.2, isCompact ? 10 : 13.5);
+              if (Math.abs(maTipX - px) > 18) {
+                drawMathLabel('a', 'x', (px + maTipX) * 0.5, maY + (isCompact ? 16 : 22), colors.red, isCompact ? 13 : 18.5, 'center', true);
               }
             }
           }
@@ -3470,30 +3478,30 @@
           if (ov.turningZones && Math.abs(st.x) > 0.97 * A) {
             ctx.save();
             ctx.beginPath();
-            ctx.arc(px, py, isCompact ? 12 : 14, 0, MathEngine.TWO_PI);
-            ctx.fillStyle = hexToRgba(colors.amber, 0.24);
+            ctx.arc(px, py, isCompact ? 14 : 20, 0, MathEngine.TWO_PI);
+            ctx.fillStyle = hexToRgba(colors.amber, 0.28);
             ctx.fill();
-            ctx.strokeStyle = hexToRgba(colors.amber, 0.85);
-            ctx.lineWidth = 1.6;
+            ctx.strokeStyle = hexToRgba(colors.amber, 0.92);
+            ctx.lineWidth = isCompact ? 2.0 : 2.6;
             ctx.stroke();
             ctx.restore();
           }
 
           ctx.save();
           ctx.beginPath();
-          ctx.arc(px, py, isCompact ? 6 : 7.2, 0, MathEngine.TWO_PI);
+          ctx.arc(px, py, isCompact ? 7.2 : 10.5, 0, MathEngine.TWO_PI);
           ctx.fillStyle = twinActive ? colors.indigo : colors.blue;
           ctx.fill();
-          ctx.lineWidth = 2;
+          ctx.lineWidth = isCompact ? 2.2 : 2.8;
           ctx.strokeStyle = colors.bgCanvas;
           ctx.stroke();
 
           // Label +φ near primary at t ~ 0 when twinGhost is on
           if (twinActive && !isTurnPhi && t < 0.05) {
             var pNorm = Math.hypot(px - cx, py - cy) || 1;
-            var pLx = px + ((px - cx) / pNorm) * (isCompact ? 15 : 18);
-            var pLy = py + ((py - cy) / pNorm) * (isCompact ? 15 : 18);
-            drawMathLabel('+φ', '', pLx, pLy, colors.indigo, isCompact ? 11 : 12.5, 'center', true);
+            var pLx = px + ((px - cx) / pNorm) * (isCompact ? 18 : 26);
+            var pLy = py + ((py - cy) / pNorm) * (isCompact ? 18 : 26);
+            drawMathLabel('+φ', '', pLx, pLy, colors.indigo, isCompact ? 13 : 18.5, 'center', true);
           }
           ctx.restore();
         }
@@ -3522,7 +3530,7 @@
 
           // Subtle vertical separator between Left and Right zones
           ctx.strokeStyle = colors.borderHairline;
-          ctx.lineWidth = 1;
+          ctx.lineWidth = isCompact ? 1.2 : 1.6;
           ctx.beginPath();
           ctx.moveTo(wr.outerX - (isCompact ? 8 : 12), wr.outerY + 6);
           ctx.lineTo(wr.outerX - (isCompact ? 8 : 12), wr.outerY + wr.outerH - 6);
@@ -3537,7 +3545,7 @@
             { frac: 1.00, label: '2T' }
           ];
           ctx.strokeStyle = colors.gridLine;
-          ctx.lineWidth = 1;
+          ctx.lineWidth = isCompact ? 1.2 : 1.5;
           for (var i = 1; i < timeTicks.length; i++) {
             var gx = wr.x + timeTicks[i].frac * wr.w;
             ctx.beginPath();
@@ -3551,9 +3559,9 @@
           var yNegA = valToPy(-A);
           if (ov.turningZones) {
             ctx.save();
-            ctx.strokeStyle = hexToRgba(colors.amber, 0.58);
-            ctx.lineWidth = 1.4;
-            ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = hexToRgba(colors.amber, 0.78);
+            ctx.lineWidth = isCompact ? 1.8 : 2.6;
+            ctx.setLineDash(isCompact ? [5, 4] : [7, 5]);
             ctx.beginPath();
             ctx.moveTo(wr.x, yPosA);
             ctx.lineTo(wr.x + wr.w, yPosA);
@@ -3564,8 +3572,8 @@
             ctx.restore();
           } else {
             ctx.strokeStyle = colors.gridLine;
-            ctx.lineWidth = 1;
-            ctx.setLineDash([3, 4]);
+            ctx.lineWidth = isCompact ? 1.2 : 1.6;
+            ctx.setLineDash([4, 4]);
             ctx.beginPath();
             ctx.moveTo(wr.x, yPosA);
             ctx.lineTo(wr.x + wr.w, yPosA);
@@ -3577,45 +3585,45 @@
 
           // Main x(t) plot axes
           ctx.strokeStyle = colors.axisLine;
-          ctx.lineWidth = 1.3;
+          ctx.lineWidth = isCompact ? 1.6 : 2.2;
           ctx.beginPath();
           // Vertical x axis at t = 0
           ctx.moveTo(wr.x, wr.y + wr.h + 10);
-          ctx.lineTo(wr.x, wr.y - 12);
+          ctx.lineTo(wr.x, wr.y - 14);
           // Horizontal t axis at x = 0
           ctx.moveTo(wr.x, wr.cy);
-          ctx.lineTo(wr.x + wr.w + 10, wr.cy);
+          ctx.lineTo(wr.x + wr.w + 12, wr.cy);
           ctx.stroke();
 
-          drawArrow(wr.x, wr.y - 4, wr.x, wr.y - 14, colors.axisLine, 1.3, 6);
-          drawArrow(wr.x + wr.w + 2, wr.cy, wr.x + wr.w + 12, wr.cy, colors.axisLine, 1.3, 6);
+          drawArrow(wr.x, wr.y - 4, wr.x, wr.y - 16, colors.axisLine, isCompact ? 1.6 : 2.2, isCompact ? 7.5 : 10);
+          drawArrow(wr.x + wr.w + 2, wr.cy, wr.x + wr.w + 14, wr.cy, colors.axisLine, isCompact ? 1.6 : 2.2, isCompact ? 7.5 : 10);
 
           // Axis labels
-          drawMathLabel('x(t)', '', wr.x + (isCompact ? 4 : 6), wr.y - (isCompact ? 15 : 18), colors.textSecondary, isCompact ? 11 : 12.5, 'left', true);
-          drawMathLabel('t', '', wr.x + wr.w + (isCompact ? 14 : 17), wr.cy, colors.textMuted, isCompact ? 11.5 : 13, 'left', true);
+          drawMathLabel('x(t)', '', wr.x + (isCompact ? 6 : 10), wr.y - (isCompact ? 16 : 22), colors.textPrimary, isCompact ? 13 : 19, 'left', true);
+          drawMathLabel('t', '', wr.x + wr.w + (isCompact ? 15 : 21), wr.cy, colors.textSecondary, isCompact ? 13.5 : 19, 'left', true);
 
           // Displacement ticks (+A, 0, -A)
-          var dispColor = ov.turningZones ? colors.amber : colors.textMuted;
-          drawMathLabel('+A', '', wr.x - 6, yPosA, dispColor, isCompact ? 10 : 11.5, 'right', true);
-          drawMathLabel('0', '', wr.x - 6, wr.cy, colors.textMuted, isCompact ? 10 : 11.5, 'right', false);
-          drawMathLabel('−A', '', wr.x - 6, yNegA, dispColor, isCompact ? 10 : 11.5, 'right', true);
+          var dispColor = ov.turningZones ? colors.amber : colors.textSecondary;
+          drawMathLabel('+A', '', wr.x - (isCompact ? 7 : 10), yPosA, dispColor, isCompact ? 11.5 : 16.5, 'right', true);
+          drawMathLabel('0', '', wr.x - (isCompact ? 7 : 10), wr.cy, colors.textSecondary, isCompact ? 11.5 : 16.5, 'right', false);
+          drawMathLabel('−A', '', wr.x - (isCompact ? 7 : 10), yNegA, dispColor, isCompact ? 11.5 : 16.5, 'right', true);
 
           // Time tick labels along bottom
-          var tickY = wr.y + wr.h + (isCompact ? 15 : 18);
+          var tickY = wr.y + wr.h + (isCompact ? 17 : 24);
           for (var ti = 0; ti < timeTicks.length; ti++) {
             var txPos = wr.x + timeTicks[ti].frac * wr.w;
-            drawMathLabel(timeTicks[ti].label, '', txPos, tickY, colors.textMuted, isCompact ? 9.5 : 11, 'center', ti > 0);
+            drawMathLabel(timeTicks[ti].label, '', txPos, tickY, colors.textSecondary, isCompact ? 11 : 16, 'center', ti > 0);
           }
 
           var samples = 240;
 
           // Twin wave curve (dashed amber) when twinGhost is active
           if (twinActive) {
-            // Faint full ghost twin curve
+            // Ghost twin curve
             ctx.save();
-            ctx.strokeStyle = hexToRgba(colors.amber, 0.34);
-            ctx.lineWidth = 1.6;
-            ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = hexToRgba(colors.amber, 0.44);
+            ctx.lineWidth = isCompact ? 2.0 : 2.8;
+            ctx.setLineDash([6, 5]);
             ctx.beginPath();
             for (var k = 0; k <= samples; k++) {
               var tauTw = (k / samples) * tMax;
@@ -3631,8 +3639,8 @@
             if (t > 0.005) {
               var trSamplesTw = Math.max(4, Math.ceil((t / tMax) * samples));
               ctx.strokeStyle = colors.amber;
-              ctx.lineWidth = 2.4;
-              ctx.setLineDash([6, 4]);
+              ctx.lineWidth = isCompact ? 2.8 : 4.0;
+              ctx.setLineDash([8, 5]);
               ctx.beginPath();
               for (var k2 = 0; k2 <= trSamplesTw; k2++) {
                 var tauTw2 = (k2 / trSamplesTw) * t;
@@ -3648,11 +3656,11 @@
             ctx.restore();
           }
 
-          // Primary wave faint ghost curve (full 2T)
+          // Primary wave ghost curve (full 2T)
           var primaryWaveColor = twinActive ? colors.indigo : colors.blue;
           ctx.save();
-          ctx.strokeStyle = hexToRgba(primaryWaveColor, colors.isLight ? 0.24 : 0.30);
-          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = hexToRgba(primaryWaveColor, colors.isLight ? 0.34 : 0.38);
+          ctx.lineWidth = isCompact ? 2.0 : 2.8;
           ctx.beginPath();
           for (var m = 0; m <= samples; m++) {
             var tau = (m / samples) * tMax;
@@ -3668,7 +3676,7 @@
           if (t > 0.005) {
             var trSamples = Math.max(4, Math.ceil((t / tMax) * samples));
             ctx.strokeStyle = primaryWaveColor;
-            ctx.lineWidth = 2.8;
+            ctx.lineWidth = isCompact ? 3.4 : 4.8;
             ctx.lineCap = 'round';
             ctx.beginPath();
             for (var m2 = 0; m2 <= trSamples; m2++) {
@@ -3687,9 +3695,9 @@
           var playX = xToPx(t);
           var playY = valToPy(st.x);
           ctx.save();
-          ctx.strokeStyle = hexToRgba(colors.textMuted, 0.55);
-          ctx.lineWidth = 1.2;
-          ctx.setLineDash([4, 3]);
+          ctx.strokeStyle = hexToRgba(colors.textSecondary, 0.70);
+          ctx.lineWidth = isCompact ? 1.6 : 2.2;
+          ctx.setLineDash([5, 4]);
           ctx.beginPath();
           ctx.moveTo(playX, wr.y - 4);
           ctx.lineTo(playX, wr.y + wr.h + 4);
@@ -3706,13 +3714,13 @@
               var dxDt = wr.w / tMax;
               var dyDt = -slopeVal * wr.ampUnit;
               var norm = Math.hypot(dxDt, dyDt) || 1;
-              var halfLen = isCompact ? 19 : 26;
+              var halfLen = isCompact ? 22 : 34;
               var ux = (dxDt / norm) * halfLen;
               var uy = (dyDt / norm) * halfLen;
 
               ctx.save();
               ctx.strokeStyle = segColor;
-              ctx.lineWidth = 2.4;
+              ctx.lineWidth = isCompact ? 3.0 : 4.2;
               ctx.lineCap = 'round';
               ctx.beginPath();
               if (forwardOnly) {
@@ -3739,10 +3747,10 @@
           var y0 = valToPy(A * Math.cos(phi));
           ctx.save();
           ctx.beginPath();
-          ctx.arc(wr.x, y0, isCompact ? 4.4 : 5.2, 0, MathEngine.TWO_PI);
+          ctx.arc(wr.x, y0, isCompact ? 5.2 : 7.2, 0, MathEngine.TWO_PI);
           ctx.fillStyle = colors.bgCanvas;
           ctx.fill();
-          ctx.lineWidth = 2.0;
+          ctx.lineWidth = isCompact ? 2.4 : 3.0;
           ctx.strokeStyle = colors.indigo;
           ctx.stroke();
           ctx.restore();
@@ -3752,10 +3760,10 @@
             var playYTw = valToPy(st.xTwin);
             ctx.save();
             ctx.beginPath();
-            ctx.arc(playX, playYTw, isCompact ? 4.8 : 5.8, 0, MathEngine.TWO_PI);
+            ctx.arc(playX, playYTw, isCompact ? 5.8 : 8.4, 0, MathEngine.TWO_PI);
             ctx.fillStyle = colors.bgCanvas;
             ctx.fill();
-            ctx.lineWidth = 2.2;
+            ctx.lineWidth = isCompact ? 2.6 : 3.4;
             ctx.strokeStyle = colors.amber;
             ctx.stroke();
             ctx.restore();
@@ -3765,18 +3773,18 @@
           if (ov.turningZones && Math.abs(st.x) > 0.97 * A) {
             ctx.save();
             ctx.beginPath();
-            ctx.arc(playX, playY, isCompact ? 10 : 12, 0, MathEngine.TWO_PI);
-            ctx.fillStyle = hexToRgba(colors.amber, 0.25);
+            ctx.arc(playX, playY, isCompact ? 12 : 17, 0, MathEngine.TWO_PI);
+            ctx.fillStyle = hexToRgba(colors.amber, 0.28);
             ctx.fill();
             ctx.restore();
           }
 
           ctx.save();
           ctx.beginPath();
-          ctx.arc(playX, playY, isCompact ? 5.2 : 6.4, 0, MathEngine.TWO_PI);
+          ctx.arc(playX, playY, isCompact ? 6.4 : 9.2, 0, MathEngine.TWO_PI);
           ctx.fillStyle = primaryWaveColor;
           ctx.fill();
-          ctx.lineWidth = 2;
+          ctx.lineWidth = isCompact ? 2.2 : 2.8;
           ctx.strokeStyle = colors.bgCanvas;
           ctx.stroke();
           ctx.restore();
